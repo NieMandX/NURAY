@@ -11,11 +11,8 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
       - name: Check viewer presets, water and tile transport
@@ -48,6 +45,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: moscow-fidelity/web-preview
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Wait for the uploaded Pages artifact to be discoverable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..18}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '.artifacts | map(select(.expired == false)) | length')
+            if [ "$count" = 1 ]; then exit 0; fi
+            sleep 5
+          done
+          exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
