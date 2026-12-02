@@ -73,6 +73,7 @@ export function catalogKey(catalog=''){
 }
 export function viewerDefaults(catalog=''){
   const key=catalogKey(catalog);
+  if(/^assets-ramenki-[^/]+\/tileset\.json$/.test(key))return MOSCOW_DEFAULTS;
   if(/^assets-kursk-3km-[^/]+\/tileset\.json$/.test(key))return KURSK_DEFAULTS;
   if(key==='assets-hosek-check/tileset.json'||key.startsWith('assets-spb-')&&key.endsWith('/tileset.json'))return PETERSBURG_DEFAULTS;
   return MOSCOW_DEFAULTS.scene.catalogs.includes(key)?MOSCOW_DEFAULTS:VIEWER_DEFAULTS;

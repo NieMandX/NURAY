@@ -44,3 +44,18 @@ test('invalid pack bounds fail before network; non-packed local catalogs still w
   await assert.rejects(meshBytes('meshes/a.bin.gz','https://assets.example/',{...pack,entries:{'meshes/a.bin.gz':[19,3]}},()=>{throw Error('must not fetch');}),/диапазон/);
   assert.deepEqual([...new Uint8Array(await meshBytes('meshes/a.bin.gz','https://assets.example/',null,async()=>new Response(new Uint8Array([1,2]))))],[1,2]);
 });
+
+test('static district parts serve only selected groups and reject truncated parts',async()=>{
+  const pack={version:2,parts:[{url:'local.pack',bytes:5},{url:'distant.pack',bytes:9}],
+    entries:{a:[0,0,2],b:[0,2,3],c:[1,0,9]}};
+  const calls=[],blocks={};
+  const fetcher=async url=>{
+    calls.push(url.pathname);
+    return new Response(new Uint8Array([0,1,2,3,4]));
+  };
+  await visitMeshBatches(['b','a','b'],'https://example.org/district/',pack,
+    (key,bytes)=>{blocks[key]=[...new Uint8Array(bytes)];},{fetcher});
+  assert.deepEqual(calls,['/district/local.pack']);
+  assert.deepEqual(blocks,{a:[0,1],b:[2,3,4]});
+  await assert.rejects(meshBytes('c','https://example.org/district/',pack,fetcher),/Неполная часть/);
+});

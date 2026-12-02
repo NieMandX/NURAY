@@ -29,6 +29,21 @@ jobs:
           python3 scripts/verify_cloud.py --manifest docs/assets-kursk-20261113-r14-manifest.json
           python3 scripts/verify_cloud.py --manifest docs/assets-spb-20261113-manifest.json
           python3 scripts/verify_delivery.py --require-cache
+      - name: Restore standalone Ramenki district
+        id: ramenki-cache
+        uses: actions/cache@v4
+        with:
+          path: moscow-fidelity/web-preview/ramenki/assets-ramenki-r1
+          key: ramenki-r1-${{ hashFiles('scripts/build_ramenki.py', 'docs/assets-moscow-10km-20261110-manifest.json') }}
+      - name: Build independent district data from verified source objects
+        if: steps.ramenki-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/ramenki-python" numpy
+          PYTHONPATH="$RUNNER_TEMP/ramenki-python" python3 scripts/build_ramenki.py
+      - name: Verify the Ramenki entry and district
+        run: |
+          test -s moscow-fidelity/web-preview/ramenki/assets-ramenki-r1/validation.json
+          python3 scripts/build_ramenki.py --entry-only
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

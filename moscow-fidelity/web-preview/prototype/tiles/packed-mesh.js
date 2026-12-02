@@ -19,8 +19,35 @@ async function rangeBytes(base,pack,start,end,fetcher){
   return bytes;
 }
 
+// Small district packs use whole, immutable parts on static hosts. A single
+// request can serve many meshes; byte ranges and the parent city are optional.
+async function visitParts(files,base,pack,visit,fetcher,onTransfer,concurrency){
+  const groups=new Map();
+  for(const file of new Set(files)){
+    const [part,offset,length]=pack.entries[file]??[];
+    const size=pack.parts[part]?.bytes;
+    if(!Number.isSafeInteger(size)||!Number.isSafeInteger(offset)||!Number.isSafeInteger(length)||
+      offset<0||length<=0||offset+length>size)throw Error('Некорректная запись части: '+file);
+    if(!groups.has(part))groups.set(part,[]);
+    groups.get(part).push({file,offset,length});
+  }
+  await mapConcurrent([...groups],async([part,items])=>{
+    const spec=pack.parts[part],r=await fetcher(new URL(spec.url,base));
+    if(!r.ok)throw Error('Не загружена геометрия района: '+spec.url);
+    const bytes=await r.arrayBuffer();
+    if(bytes.byteLength!==spec.bytes)throw Error('Неполная часть геометрии: '+spec.url);
+    onTransfer(bytes.byteLength);
+    for(const {file,offset,length} of items)await visit(file,bytes.slice(offset,offset+length));
+  },concurrency);
+}
+
 // Each compressed mesh remains byte-identical, including in a combined range.
 export async function meshBytes(file,base,pack=null,fetcher=fetch){
+  if(pack?.version===2){
+    let result;
+    await visitParts([file],base,pack,(_,bytes)=>{result=bytes;},fetcher,()=>{},1);
+    return result;
+  }
   if(!pack){
     const r=await fetcher(new URL(file,base));
     if(!r.ok)throw Error('Не найден блок '+file);
@@ -44,6 +71,7 @@ export function planMeshBatches(files,pack,{maxBytes=8*1048576,maxGapBytes=32768
 }
 
 export async function visitMeshBatches(files,base,pack,visit,{fetcher=fetch,onTransfer=()=>{},concurrency=4,...limits}={}){
+  if(pack?.version===2)return visitParts(files,base,pack,visit,fetcher,onTransfer,concurrency);
   if(!pack)return mapConcurrent([...new Set(files)],async file=>{
     const bytes=await meshBytes(file,base,null,fetcher);onTransfer(bytes.byteLength);await visit(file,bytes);
   },concurrency);

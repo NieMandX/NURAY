@@ -2,20 +2,25 @@ import {installSceneLayers} from './scene-layers.js?v=scene-layers-1';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
 import {MergedGlbRenderer} from './merged-glb-renderer.js?v=city-measure-1';
-import {TileRenderer} from './tile-renderer.js?v=city-measure-1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=city-measure-1';
+import {TileRenderer} from './tile-renderer.js?v=ramenki-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=ramenki-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput} from './camera-input.js?v=moscow-defaults-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=city-measure-1';
 import {createMeasureTools} from './viewer-measure-tools.js?v=city-measure-1';
 import {createStatsPanel} from './viewer-stats.js?v=gs-16';
-import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=spb-water-2';
+import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=ramenki-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 const $=id=>document.getElementById(id),showStats=createStatsPanel();
-const mergedMode=new URLSearchParams(location.search).get('layout')==='merged';
-let manualMode=new URLSearchParams(location.search).get('layout')==='sectors';
+const fixedDistrict=!!document.querySelector('base[data-project="ramenki"]');
+const mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
+let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
 let canvas=$('scene'),renderer,measureTools;
 let initialized=false,pending=false,draining=false,layerChanging=false,debounce,currentDrain=Promise.resolve();
+function tilesMidHeight(tiles){
+  const heights=tiles.map(t=>t.bounds.min[1]).sort((a,b)=>a-b);
+  return heights[Math.floor(heights.length/2)];
+}
 function fail(message){$('error').hidden=false;$('error').textContent=message;$('loading').hidden=true;$('retry').hidden=false;console.error(message);}
 function report(s){
   const st=renderer.streamStats;canvas.dataset.camera=JSON.stringify(renderer.camera);
@@ -102,7 +107,7 @@ $('samples').onchange=e=>{renderer.tracer.limit=Number(e.target.value);renderer.
 $('streaming').onchange=()=>schedule({immediate:true});
 $('views').onclick=e=>{
   const b=e.target.closest('[data-view]');if(!b||!initialized)return;
-  renderer.camera=b.dataset.view==='overview'&&renderer.backend==='webgl2'&&!manualMode
+  renderer.camera=b.dataset.view==='overview'&&renderer.backend==='webgl2'&&!manualMode&&!fixedDistrict
     ?renderer.overviewCamera(renderer.camera.target):structuredClone(views[b.dataset.view]);
   $('view-name').textContent=b.firstChild.textContent;
   document.querySelectorAll('[data-view]').forEach(v=>v.setAttribute('aria-pressed',v===b));moved();schedule({immediate:true});
@@ -127,10 +132,10 @@ $('measure-scene').onclick=async()=>{
 };
 try{
   // Only this small configuration changes when assets move to cloud storage.
-  const configURL=new URL('config.json',import.meta.url),response=await fetch(configURL,{cache:'no-store'});
+  const configURL=new URL(fixedDistrict?'../../ramenki/config.json':'config.json',import.meta.url),response=await fetch(configURL,{cache:'no-store'});
   if(!response.ok)throw Error('Не найдена настройка источника сцены');
   const config=await response.json(),params=new URLSearchParams(location.search);
-  const preview=params.get('catalog');
+  const preview=!fixedDistrict&&params.get('catalog');
   if(preview){
     if(!/^assets[-a-z0-9]+\/tileset\.json$/.test(preview))throw Error('Неверный адрес локального каталога');
     config.catalog=preview;config.canonicalModel=preview.replace('tileset.json','canonical/full/model.glb');
@@ -171,6 +176,9 @@ try{
   }
   readAssetJSON((!mergedMode&&config.assetDelivery?.[config.catalog]?.validation)||{url:validationURL.href,cache:'no-cache'},catalogURL).then(r=>{
     if(mergedMode){$('validation').textContent=r.passed?`Единая сцена проверена: ${r.objects} объекта, ${r.gpuBatches} групп отрисовки. Атрибуты вершин и матрицы инстансов сохранены; геометрия не упрощена.`:'Проверка сцены выявила расхождения';return;}
+    if(r.adapter==='fixed-district'){
+      $('validation').textContent=`Проверены ${r.tiles} тайла, ${r.meshes} блока геометрии и ${r.instances.toLocaleString('ru-RU')} экземпляров.`;return;
+    }
     if(r.adapter==='yandex-2gis'){$('validation').textContent=r.passed?`Проверено ${r.chunks} блоков: контрольные суммы, BVH, материалы, сохранение геометрии и ${r.plantInstances.toLocaleString('ru-RU')} инстансов растений.`:'Проверка сцены выявила расхождения';return;}
     $('validation').textContent=r.passed?`Границы и BVH проверены. Максимальное расхождение шва: ${(r.seams.maxGapM*1000).toFixed(4)} мм. Все ${r.meshes} блоков сохраняют происхождение граней.${r.roadInterfaces?.passed?` Проверены ${r.roadInterfaces.interfaces} стыков дорожных и пешеходных поверхностей: поперечных бетонных препятствий нет.`:''}${r.roadSeams?.passed?` Проверены ${r.roadSeams.passages} сшитых дорожных проходов: поперечных бордюров и поднятой земли нет.`:''}`:'Проверка выявила расхождения — см. JSON';
     if(r.roadPaint?.passed)$('validation').textContent+=` Разметка проверена по полотну: ${r.roadPaint.trianglesChecked.toLocaleString('ru-RU')} граней, заступов на недорожные поверхности нет.`;
@@ -187,13 +195,15 @@ try{
   }).catch(e=>{$('validation').textContent=e.message;});
   const alternate=new URL(location.href);if(mergedMode)alternate.searchParams.set('layout',config.manualCatalogs?.[config.catalog]?'sectors':'tiles');else{alternate.searchParams.set('layout','merged');alternate.searchParams.set('renderer','webgpu');}$('layout-link').href=alternate.href;$('layout-link').textContent=mergedMode&&config.manualCatalogs?.[config.catalog]?'Загрузить только выбранный сектор':mergedMode?'Открыть тайловую версию':'Открыть всю карту · большая загрузка';
   $('layout-link').hidden=!mergedMode;
-  if(!mergedMode)fetch(new URL('merged/metadata.json',catalogURL),{method:'HEAD'}).then(r=>{$('layout-link').hidden=!r.ok;}).catch(()=>{});
+  if(fixedDistrict)$('layout-link').removeAttribute('href');
+  if(!mergedMode&&!fixedDistrict)fetch(new URL('merged/metadata.json',catalogURL),{method:'HEAD'}).then(r=>{$('layout-link').hidden=!r.ok;}).catch(()=>{});
   const approvedDefaults=viewerDefaults(config.catalog),defaults=approvedDefaults.display;
   const isPetersburg=approvedDefaults.id.startsWith('spb-');
   const isKursk=approvedDefaults.id.startsWith('kursk-');
   const header=document.querySelector('.viewer-header');
-  header.classList.toggle('viewer-header-centered',isPetersburg||isKursk);
-  header.classList.toggle('viewer-header-petersburg',isPetersburg);
+  header.classList.toggle('viewer-header-centered',isPetersburg||isKursk||fixedDistrict);
+  header.classList.toggle('viewer-header-petersburg',isPetersburg||fixedDistrict);
+  if(fixedDistrict)$('region-title').textContent=config.title;
   if(isPetersburg)$('region-title').textContent='Санкт-Петербург · SSA · LSR';
   if(isKursk)$('region-title').textContent='SSA · KURSK';
   const requestedBackend=params.get('renderer')||defaults.renderer;
@@ -265,10 +275,10 @@ try{
   }
   if(isGL)for(const button of document.querySelectorAll('[data-view="overview"]'))button.textContent='Обзор окрестностей';
   views.center.target=mergedMode?target:[bounds[0]+data.tileSizeM*Math.floor((data.grid?.columns??2)/2)-ox,0,oy-bounds[1]-data.tileSizeM*Math.floor((data.grid?.rows??2)/2)];
-  const title=manualMode?'Москва · сектор 3 × 3 км':data.radiusM?`${data.regionName} · радиус ${data.radiusM/1000} км`:`${data.regionName||'Участок'} · ${data.extentMetres/1000} × ${data.extentMetres/1000} км`;
+  const title=fixedDistrict?config.title:manualMode?'Москва · сектор 3 × 3 км':data.radiusM?`${data.regionName} · радиус ${data.radiusM/1000} км`:`${data.regionName||'Участок'} · ${data.extentMetres/1000} × ${data.extentMetres/1000} км`;
   document.title=`Inn.vision · ${title}`;
   if(!isPetersburg&&!isKursk)$('region-title').textContent=title;
-  const regionName=data.regionName||'Кутузовская',isMoscow=approvedDefaults.id.startsWith('moscow-');
+  const regionName=data.regionName||'Кутузовская',isMoscow=!fixedDistrict&&approvedDefaults.id.startsWith('moscow-');
   $('region-subtitle').textContent=mergedMode?`${regionName} · единая сцена · ${data.nodes} объекта`:`${regionName} · ${data.tiles.length} тайлов по ${data.tileSizeM} м`;
   if(manualMode){
     $('region-subtitle').textContent='Москва · начальный участок 3 × 3 км · доступно 10 × 10 км';
@@ -356,12 +366,22 @@ try{
     }
     $('tile-grid').after(group);
   }
+  if(fixedDistrict){
+    const overviewElevation=tilesMidHeight(data.tiles);
+    target[1]=overviewElevation;
+    views.center.target=[...target];
+    views.overview=isGL?renderer.overviewCamera(target):{yaw:Math.PI/2,pitch:1.52,distance:4500,target:[...target]};
+    $('streaming').value=isGL?'auto':'full';$('streaming').disabled=true;
+    $('streaming').selectedOptions[0].textContent=isGL?'Тайлы района у камеры':'Весь район';
+    $('streaming-note').textContent='Границы проекта · 3 × 3 км.';
+    $('tile-grid').hidden=true;
+  }
   const requestedView=params.get('view');
   if(manualMode){
     for(const b of document.querySelectorAll('[data-view]'))if(b.dataset.view!=='overview')b.hidden=true;
     const b=document.createElement('button');b.dataset.view='selected-site';b.textContent='Начальный участок · ближе';$('views').append(b);
   }
-  const initialView=Object.hasOwn(views,requestedView)?requestedView:(isGL&&!manualMode?'center':'overview');
+  const initialView=Object.hasOwn(views,requestedView)?requestedView:(isGL&&!manualMode&&!fixedDistrict?'center':'overview');
   renderer.camera=structuredClone(views[initialView]);
   const approvedCamera=!manualMode&&!requestedView&&!isGL&&approvedDefaults.scene.catalogs.includes(catalogKey(config.catalog));
   if(approvedCamera)renderer.camera=structuredClone(approvedDefaults.scene.camera);

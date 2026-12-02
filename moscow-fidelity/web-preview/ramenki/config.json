@@ -1,0 +1,11 @@
+{
+  "title": "Moscow · Ramenki · SSA",
+  "catalog": "assets-ramenki-r1/tileset.json",
+  "assetDelivery": {
+    "assets-ramenki-r1/tileset.json": {
+      "catalog": {"url": "tileset.json.gz", "encoding": "gzip"}
+    }
+  },
+  "meshPacks": {"assets-ramenki-r1/tileset.json": "assets-ramenki-r1/mesh-pack.json"},
+  "surfaceEffects": {"assets-ramenki-r1/tileset.json": "assets-ramenki-r1/surface-effects.json"}
+}

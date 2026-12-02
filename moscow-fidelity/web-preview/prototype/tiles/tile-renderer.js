@@ -1,5 +1,5 @@
 import {layerDefaults,normalizeLayers,layerVisible} from './scene-layers.js?v=scene-layers-1';
-import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=asset-delivery-1';
+import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=ramenki-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 import {DistrictRenderer} from '../../src/district/renderer.js?v=city-measure-1';
 import {REGION_GPU_PAGE_BYTES} from '../../src/district/gpu-limits.js?v=moscow-defaults-1';
