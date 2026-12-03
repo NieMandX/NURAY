@@ -224,8 +224,8 @@ def write_inventory(out):
     (out / 'project-files.json').write_bytes(encode(inventory))
 
 
-def restore(out):
-    base = 'https://niemandx.github.io/NURAY/ramenki/assets-ramenki-r1/'
+def restore(out, release):
+    base = f'https://niemandx.github.io/NURAY/ramenki/{release}/'
     with urlopen(base + 'project-files.json', timeout=60) as response:
         index = json.load(response)
     def fetch(item):
@@ -259,11 +259,16 @@ def write_entry():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source',type=Path,help='Local assets-moscow-10km-20261108-r1 directory; otherwise read from Yandex')
-    parser.add_argument('--output',type=Path,default=DEST)
+    parser.add_argument('--output',type=Path)
+    parser.add_argument('--release',choices=('assets-ramenki-r1','assets-ramenki-r2'),default=DEST.name,
+                        help='District release to restore with --from-pages')
     parser.add_argument('--entry-only',action='store_true',help='Render the page shell using the shared city viewer')
     parser.add_argument('--from-pages', action='store_true', help='Restore only the published district, verifying its file hashes')
     args = parser.parse_args()
-    if args.entry_only or args.output == DEST:
+    if args.release != DEST.name and not args.from_pages:
+        parser.error('Use scripts/ramenki_site/build.py to build the parcel from source')
+    args.output = args.output or DEST.with_name(args.release)
+    if args.entry_only or args.output == DEST.with_name(args.release):
         write_entry()
     if args.entry_only:
         raise SystemExit(0)
@@ -274,7 +279,7 @@ if __name__ == '__main__':
         stage=Path(tmp)/'release'
         stage.mkdir()
         if args.from_pages:
-            restore(stage)
+            restore(stage,args.release)
         else:
             build(Source(args.source),stage)
             write_inventory(stage)

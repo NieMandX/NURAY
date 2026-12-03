@@ -37,9 +37,21 @@ jobs:
         run: |
           python3 -m pip install --target "$RUNNER_TEMP/ramenki-python" numpy
           PYTHONPATH="$RUNNER_TEMP/ramenki-python" python3 scripts/build_ramenki.py
+      - name: Restore the registered ProVision parcel
+        id: provision-cache
+        uses: actions/cache@v4
+        with:
+          path: moscow-fidelity/web-preview/ramenki/assets-ramenki-r2
+          key: ramenki-provision-r2-${{ hashFiles('scripts/ramenki_site/*', 'scripts/build_ramenki.py', 'moscow-fidelity/prototype/tiling/merged_bvh.cpp', 'docs/assets-moscow-10km-20261110-manifest.json') }}
+      - name: Fit the public two-tower project to the district
+        if: steps.provision-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/provision-python" numpy scipy
+          PYTHONPATH="$RUNNER_TEMP/provision-python" python3 scripts/ramenki_site/build.py
       - name: Verify the Ramenki entry and district
         run: |
           test -s moscow-fidelity/web-preview/ramenki/assets-ramenki-r1/validation.json
+          test -s moscow-fidelity/web-preview/ramenki/assets-ramenki-r2/validation.json
           python3 scripts/build_ramenki.py --entry-only
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
