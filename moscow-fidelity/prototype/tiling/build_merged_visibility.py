@@ -6,6 +6,8 @@ vertex ranges; pure batches need only a category. No coordinate/feature IDs.
 """
 import argparse,gzip,hashlib,json
 from pathlib import Path
+from build_merged_trace import digest_range
+from merged_asset import read_container
 import numpy as np
 LIMIT=4_000_000
 
@@ -26,8 +28,21 @@ def runs(ids):
 def build(source,output,merged=None):
     merged=merged or source/'merged'
     scene=json.loads((source/'canonical/full/scene.json').read_text())
-    trace=json.loads((merged/'trace/manifest.json').read_text())
     meta=json.loads((merged/'metadata.json').read_text())
+    manifest=merged/'trace/manifest.json'
+    if manifest.is_file():
+        trace=json.loads(manifest.read_text())
+    else:
+        doc,binary,offset,header_hash,_=read_container(merged/meta['asset']['file'])
+        draws=[]
+        with binary.open('rb') as stream:
+            for d in doc['extras']['nuray']['draws']:
+                record={'id':d['id']}
+                for kind in ('vertex','index'):
+                    view=doc['bufferViews'][d[kind+'View']]
+                    record[kind+'Sha256']=digest_range(stream,offset+view['byteOffset'],view['byteLength'])
+                draws.append(record)
+        trace={'headerSha256':header_hash,'draws':draws}
     records={d['id']:d for d in trace['draws']};result=[];pending=[];count=0;draw=0
     def flush():
         nonlocal count,draw

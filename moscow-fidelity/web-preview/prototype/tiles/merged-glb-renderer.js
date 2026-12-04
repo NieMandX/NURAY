@@ -37,15 +37,15 @@ export class MergedGlbRenderer extends TileRenderer {
         if(response.ok){this.visibilityMetadata=validateVisibility(await response.json(),await sha256(header),data.draws);
         for(const draw of data.draws){const entry=this.visibilityMetadata.get(draw.id);draw.layer=entry.layer??null;draw.fenceTriangles=entry.fenceTriangles??0;}}
       }
-      const manifestResponse=await fetch(new URL('trace/manifest.json',this.modelURL),{cache:'no-cache'});
-      if(manifestResponse.ok){
+      const manifestResponse=this.assetDelivery?.mergedTrace===false?null:await fetch(new URL('trace/manifest.json',this.modelURL),{cache:'no-cache'});
+      if(manifestResponse?.ok){
         const manifest=await manifestResponse.json();
         if(manifest.glbBytes!==length||manifest.headerSha256!==await sha256(header))throw Error('Ускоритель устарел: GLB изменился. Подготовьте merged/trace заново.');
         this.mergedRecords=new Map(manifest.draws.map(d=>[d.id,d]));
         try{this.mergedPlan=planMergedTrace(data.draws,manifest,this.pageLimit);}
         catch(error){if(error.code!=='TRACE_CAPACITY'||this.state.engine!=='raster')throw error;this.mergedTraceUnavailable=error.message;}
         if(this.mergedPlan)this.mergedArenas=this.mergedPlan.sizes.map(size=>this.device.createBuffer({label:'Whole scene · shared raster / trace geometry',size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX|GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST}));
-      }else if(manifestResponse.status!==404||this.state.engine!=='raster')throw Error('Для полной трассировки подготовьте merged/trace/manifest.json из model.glb');
+      }else if((manifestResponse && manifestResponse.status!==404)||this.state.engine!=='raster')throw Error('Для полной трассировки подготовьте merged/trace/manifest.json из model.glb');
       const bounds={min:[data.boundsMSK[0]-data.origin[0],-100,data.origin[1]-data.boundsMSK[3]],max:[data.boundsMSK[2]-data.origin[0],500,data.origin[1]-data.boundsMSK[1]]};
       this.tileset={...data,tileSizeM:data.extentMetres,grid:{columns:1,rows:1},tiles:[{id:'whole',east:0,north:0,boundsMSK:data.boundsMSK,bounds,chunks:[],instances:[]}],chunks:[],textures:{}};
       this.city=this.tileset;this.sceneName='moscow';this.state.exposure=.85;
