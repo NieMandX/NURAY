@@ -4,6 +4,7 @@
 
 **Актуальная кодовая база находится в `moscow-fidelity/`.** Старые корневые `src/` и прототипы сохранены для истории; GitHub Pages публикует `moscow-fidelity/web-preview/`.
 
+- [Ekaterinburg · SSA](https://niemandx.github.io/NURAY/ekaterinburg/) · 3 × 3 км · [файлы сцены в Яндекс Облаке](docs/assets-ekaterinburg-3km-r4-manifest.json)
 - [Moscow · Ramenki · SSA](https://niemandx.github.io/NURAY/ramenki/) · [исходники и границы района](docs/knowledge/RAMENKI.md)
 - [Курск · радиус 3 км](https://niemandx.github.io/NURAY/kursk/)
 - [Открыть viewer](https://niemandx.github.io/NURAY/)

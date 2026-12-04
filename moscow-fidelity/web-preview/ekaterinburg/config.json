@@ -1,0 +1,117 @@
+{
+  "title": "Ekaterinburg · SSA",
+  "catalog": "assets-ekaterinburg-r4/tileset.json",
+  "assetDelivery": {
+    "assets-ekaterinburg-r4/tileset.json": {
+      "catalog": {
+        "url": "tileset.json.gz",
+        "encoding": "gzip"
+      }
+    }
+  },
+  "meshPacks": {
+    "assets-ekaterinburg-r4/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r4/mesh-pack.json"
+  },
+  "inspectionViews": [
+    {
+      "key": "circus",
+      "label": "Цирк и Исеть",
+      "camera": {
+        "yaw": -0.65,
+        "pitch": 0.55,
+        "distance": 330,
+        "target": [
+          -187.7,
+          266.7,
+          288.1
+        ]
+      }
+    },
+    {
+      "key": "visotskiy",
+      "label": "Высоцкий",
+      "camera": {
+        "yaw": 0.84,
+        "pitch": 0.38,
+        "distance": 510,
+        "target": [
+          390,
+          343.5,
+          -868.6
+        ]
+      }
+    },
+    {
+      "key": "administration",
+      "label": "Площадь 1905 года",
+      "camera": {
+        "yaw": -0.7,
+        "pitch": 0.55,
+        "distance": 360,
+        "target": [
+          -656.2,
+          283.8,
+          -989.7
+        ]
+      }
+    },
+    {
+      "key": "sevastianov",
+      "label": "Дом Севастьянова",
+      "camera": {
+        "yaw": -0.56,
+        "pitch": 0.45,
+        "distance": 210,
+        "target": [
+          -143.4,
+          257.4,
+          -1207.9
+        ]
+      }
+    },
+    {
+      "key": "rmk",
+      "label": "Штаб-квартира РМК",
+      "camera": {
+        "yaw": 2.5762187499999953,
+        "pitch": 0.8089999999999996,
+        "distance": 151.15912457276332,
+        "target": [
+          31.36015726936099,
+          266.7,
+          -322.73188677774704
+        ]
+      }
+    },
+    {
+      "key": "rmk-photo",
+      "label": "РМК с набережной",
+      "camera": {
+        "yaw": 3.925,
+        "pitch": -0.2196821627186387,
+        "distance": 164.9646343947696,
+        "target": [
+          35,
+          279,
+          -340
+        ]
+      }
+    }
+  ],
+  "geography": {
+    "assets-ekaterinburg-r4/tileset.json": {
+      "latitude": 56.828297,
+      "longitude": 60.608262,
+      "timeZone": "Asia/Yekaterinburg",
+      "utcOffset": 5,
+      "label": "Екатеринбург"
+    }
+  },
+  "surfaceEffects": {
+    "assets-ekaterinburg-r4/tileset.json": "assets-ekaterinburg-r4/surface-effects.json"
+  },
+  "settingsCatalogs": {
+    "assets-ekaterinburg-r4/tileset.json": "assets-ekaterinburg-r3/tileset.json"
+  },
+  "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/"
+}

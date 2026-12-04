@@ -5,14 +5,15 @@ import {MergedGlbRenderer} from './merged-glb-renderer.js?v=city-measure-1';
 import {TileRenderer} from './tile-renderer.js?v=ramenki-1';
 import {WebGLTileRenderer} from './webgl-renderer.js?v=ramenki-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
-import {bindCameraInput} from './camera-input.js?v=moscow-defaults-1';
+import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=city-measure-1';
 import {createMeasureTools} from './viewer-measure-tools.js?v=city-measure-1';
 import {createStatsPanel} from './viewer-stats.js?v=gs-16';
 import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=ramenki-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 const $=id=>document.getElementById(id),showStats=createStatsPanel();
-const fixedDistrict=!!document.querySelector('base[data-project="ramenki"]');
+const project=document.querySelector('base[data-project]')?.dataset.project || new URLSearchParams(location.search).get('project');
+const fixedDistrict=project==='ramenki'||project==='ekaterinburg';
 const mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
 let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
 let canvas=$('scene'),renderer,measureTools;
@@ -132,7 +133,7 @@ $('measure-scene').onclick=async()=>{
 };
 try{
   // Only this small configuration changes when assets move to cloud storage.
-  const configURL=new URL(fixedDistrict?'../../ramenki/config.json':'config.json',import.meta.url),response=await fetch(configURL,{cache:'no-store'});
+  const configURL=new URL(fixedDistrict?`../../${project}/config.json`:'config.json',import.meta.url),response=await fetch(configURL,{cache:'no-store'});
   if(!response.ok)throw Error('Не найдена настройка источника сцены');
   const config=await response.json(),params=new URLSearchParams(location.search);
   const preview=!fixedDistrict&&params.get('catalog');
@@ -176,7 +177,7 @@ try{
   }
   readAssetJSON((!mergedMode&&config.assetDelivery?.[config.catalog]?.validation)||{url:validationURL.href,cache:'no-cache'},catalogURL).then(r=>{
     if(mergedMode){$('validation').textContent=r.passed?`Единая сцена проверена: ${r.objects} объекта, ${r.gpuBatches} групп отрисовки. Атрибуты вершин и матрицы инстансов сохранены; геометрия не упрощена.`:'Проверка сцены выявила расхождения';return;}
-    if(r.adapter==='fixed-district'){
+    if(r.adapter==='fixed-district'||r.adapter==='2gis-browser-source-review'){
       $('validation').textContent=`Проверены ${r.tiles} тайла, ${r.meshes} блока геометрии и ${r.instances.toLocaleString('ru-RU')} экземпляров.`;return;
     }
     if(r.adapter==='yandex-2gis'){$('validation').textContent=r.passed?`Проверено ${r.chunks} блоков: контрольные суммы, BVH, материалы, сохранение геометрии и ${r.plantInstances.toLocaleString('ru-RU')} инстансов растений.`:'Проверка сцены выявила расхождения';return;}
@@ -357,7 +358,7 @@ try{
     for(const [key,label] of Object.entries(labels))if(data.witnessViews[key]){const button=document.createElement('button');button.dataset.view=key;button.textContent=label;group.append(button);}
     $('tile-grid').after(group);
   }
-  if(isMoscow&&config.inspectionViews?.length){
+  if((isMoscow||fixedDistrict)&&config.inspectionViews?.length){
     const group=document.createElement('div');group.className='views';
     for(const view of config.inspectionViews){
       if((view.minExtentMetres??0)>data.extentMetres)continue;
@@ -388,7 +389,7 @@ try{
   // A review link can preserve the exact user view while reloading shaders.
   try {
     const c=JSON.parse(params.get('camera')||'null');
-    if(c&&Array.isArray(c.target)&&c.target.length===3&&[c.yaw,c.pitch,c.distance,...c.target].every(Number.isFinite)&&c.distance>0&&c.distance<1e6&&c.pitch>0&&c.pitch<Math.PI/2)
+    if(c&&Array.isArray(c.target)&&c.target.length===3&&[c.yaw,c.pitch,c.distance,...c.target].every(Number.isFinite)&&c.distance>0&&c.distance<1e6&&c.pitch>=MIN_ORBIT_PITCH&&c.pitch<Math.PI/2)
       renderer.camera={yaw:c.yaw,pitch:c.pitch,distance:c.distance,target:[...c.target]};
   } catch {}
   document.querySelectorAll('[data-view]').forEach(button=>{

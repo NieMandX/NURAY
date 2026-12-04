@@ -1,3 +1,5 @@
+export const MIN_ORBIT_PITCH = -Math.PI / 6;
+
 export function pan(camera,dx,dy){
   const k=camera.distance*.0014;
   camera.target[0]-=(Math.cos(camera.yaw)*dx+Math.sin(camera.yaw)*dy)*k;
@@ -23,7 +25,7 @@ export function bindCameraInput(canvas,getRenderer,isReady,onMove){
     else if(pointers.size===1){
       const dx=e.clientX-old.x,dy=e.clientY-old.y;
       if(e.shiftKey||e.buttons===2)pan(c,dx,dy);
-      else{c.yaw-=dx*.006;c.pitch=Math.max(.08,Math.min(1.565,c.pitch+dy*.006));}
+      else{c.yaw-=dx*.006;c.pitch=Math.max(MIN_ORBIT_PITCH,Math.min(1.565,c.pitch+dy*.006));}
     }else return;
     onMove();
   };
