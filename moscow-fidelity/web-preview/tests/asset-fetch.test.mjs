@@ -53,3 +53,25 @@ test('mobile transport retries interrupted bodies and uses the second bucket add
   assert.deepEqual([...new Uint8Array(await result.arrayBuffer())],[5,6]);
   assert.deepEqual(calls,[base+'release/a.pack',base+'release/a.pack',mirror+'release/a.pack']);
 });
+
+test('mobile GLB keeps one decoder stream through an interrupted body, including a server ignoring Range',async()=>{
+  const {mobileModelResponse}=await import('../prototype/tiles/mobile-model-response.js');
+  const bytes=Uint8Array.of(12,21,34,41);
+  for(const supportsRange of [true,false]){
+    const requests=[];
+    const fetcher=async(_,options)=>{
+      requests.push(options.headers.Range);
+      if(requests.length===1){
+        let sent=false;
+        return new Response(new ReadableStream({pull(controller){
+          if(sent){controller.error(new TypeError('Load failed'));return;}
+          controller.enqueue(bytes.subarray(0,2));sent=true;
+        }}));
+      }
+      return supportsRange?new Response(bytes.subarray(2),{status:206,headers:{'Content-Range':'bytes 2-3/4'}}):new Response(bytes);
+    };
+    const response=mobileModelResponse('https://example.org/city.glb.gz',4,null,fetcher);
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
+    assert.deepEqual(requests,[undefined,'bytes=2-']);
+  }
+});

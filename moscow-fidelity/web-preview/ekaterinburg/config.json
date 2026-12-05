@@ -32,7 +32,14 @@
           }
         ]
       },
-      "mergedTrace": "embedded"
+      "mergedTrace": "embedded",
+      "mobile": {
+        "url": "merged/mobile-ae5fbd76e9b5cf2d.glb.gz",
+        "encoding": "gzip",
+        "bytes": 42723991,
+        "sha256": "ae5fbd76e9b5cf2d17ccb950fb63ee2e921ad04435c1c58f3e45b4e22fdc3d58",
+        "decodedBytes": 130111536
+      }
     }
   },
   "meshPacks": {

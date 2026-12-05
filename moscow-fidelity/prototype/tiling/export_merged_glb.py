@@ -21,7 +21,10 @@ def weld(words,indices):
     return result,ix
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--source',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);ap.add_argument('--skip-trace',action='store_true',help='Export raster GLB without its optional ray acceleration cache');a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--source',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);ap.add_argument('--skip-trace',action='store_true',help='Export raster GLB without its optional ray acceleration cache')
+    ap.add_argument('--keep-static-groups',action='store_true',help='Retain prepared spatial and visibility batches in the single city node')
+    ap.add_argument('--embed-surface-field',action='store_true',help='Pack the shoreline and road lookup into the GLB')
+    a=ap.parse_args()
     root=a.source;folder=root/'canonical/full';scene=json.loads((folder/'scene.json').read_text());catalog=json.loads((root/'tileset.json').read_text())
     assert json.loads((root/'validation.json').read_text())['passed']
     out=a.output;out.mkdir(parents=True,exist_ok=True);binary=out/'model.bin.tmp';stream=binary.open('wb');views=[];accessors=[];draws=[];images=[];textures=[];nodes=[];meshes=[dict(name='Город · вся статическая геометрия',primitives=[])];tinted={};mats=[]
@@ -59,6 +62,13 @@ def main():
         meshid=len(meshes);meshes.append(dict(name=c['name'],primitives=[]));nodes.append(dict(name=c['name'],mesh=meshid,extensions={'EXT_mesh_gpu_instancing':dict(attributes=attrs)}))
         first=len(transforms);transforms.extend(groups[c['id']]);instance_info[c['id']]=(meshid,first,len(matrices))
     transform_array=np.asarray(transforms,dtype='<f4');transform_view=view(transform_array)
+    surface=None
+    if a.embed_surface_field:
+        field=json.loads((root/'surface-effects.json').read_text())
+        raw=gzip.decompress((root/field['file']).read_bytes())
+        if hashlib.sha256(raw).hexdigest()!=field['sha256'] or len(raw)!=field['float4Count']*16:
+            raise ValueError('Invalid source surface field')
+        surface=dict(bufferView=view(raw),metadata=field)
     pending_v=[];pending_i=[];count=0;source_triangles=0;source_vertices=0;welded_vertices=0;proof=[]
     def write_mesh(words,ix,meshid,first=0,instances=1,tint=False,label='city'):
         nonlocal welded_vertices
@@ -97,6 +107,8 @@ def main():
         source_triangles+=len(ix);source_vertices+=len(words)
         if c.get('instanced'):
             flush();mesh,first,instances=instance_info[c['id']];write_mesh(words.copy(),ix.copy(),mesh,first,instances,c.get('vertexTint',False),c['name']);continue
+        if a.keep_static_groups:
+            write_mesh(words.copy(),ix.copy(),0,label=c['name']);continue
         # Large source meshes are scanned in bounded blocks. No spatial grid,
         # clipping, geometry reconstruction or per-tile allocation is involved.
         for start in range(0,len(ix),500000):
@@ -108,6 +120,7 @@ def main():
     meta.update(version=1,format='nuray-merged-glb-v1',sourceCatalog='../tileset.json',materials=scene['materials'],imageNames=image_ids,draws=draws,transformsView=transform_view,nodes=len(nodes),sourceTiles=len(catalog['tiles']))
     stats=dict(passed=True,staticCityObjects=1,sharedTemplateObjects=len(shared),objects=len(nodes),gpuBatches=len(draws),uniqueTriangles=source_triangles,expandedTriangles=sum(d['triangles']*d['instanceCount'] for d in draws),sourceVertices=source_vertices,vertices=welded_vertices,geometryBytes=sum(d['vertexBytes']+d['indexBytes'] for d in draws)+transform_array.nbytes,sharedInstances=sum(d['instanceCount'] for d in draws if d['instanced']),allVertexAttributesBitIdentical=True,instanceMatricesPreserved=True,sourceValidationSha256=hashlib.sha256((root/'validation.json').read_bytes()).hexdigest(),batches=proof)
     assert source_triangles==scene['stats']['uniqueTriangles'];assert stats['expandedTriangles']==scene['stats']['expandedTriangles']
+    if surface:meta['surfaceField']=surface
     meta['stats']={k:v for k,v in stats.items() if k!='batches'}
     doc=dict(asset=dict(version='2.0',generator='NURAY merged city experiment'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=mats,buffers=[dict(byteLength=binary_size)],bufferViews=views,accessors=accessors,images=images,textures=textures,samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)],extensionsUsed=['EXT_mesh_gpu_instancing'],extensionsRequired=['EXT_mesh_gpu_instancing'],extras=dict(nuray=meta))
     from merged_asset import write_container
