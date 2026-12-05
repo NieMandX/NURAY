@@ -59,3 +59,27 @@ test('static district parts serve only selected groups and reject truncated part
   assert.deepEqual(blocks,{a:[0,1],b:[2,3,4]});
   await assert.rejects(meshBytes('c','https://example.org/district/',pack,fetcher),/Неполная часть/);
 });
+
+test('mobile district ranges skip unused bytes and reuse a whole part if Range is unavailable',async()=>{
+  const gap=300000,source=new Uint8Array(gap+2);
+  source.set([7,8,9]);source.set([10,11],gap);
+  const pack={version:2,parts:[{url:'city.pack',bytes:source.length}],entries:{a:[0,0,3],b:[0,gap,2]}};
+  for(const mode of ['ranges','ignored','blocked','shifted']){
+    const calls=[],received=[];
+    let transferred=0;
+    await visitMeshBatches(['b','a'],'https://example.org/',pack,(key,bytes)=>received.push([key,...new Uint8Array(bytes)]),{
+      partial:true,onTransfer:n=>transferred+=n,fetcher:async(url,options)=>{
+        const range=options?.headers.Range;calls.push(range);
+        if(!range||mode==='ignored')return new Response(source);
+        if(mode==='blocked')throw new TypeError('Load failed');
+        const [start,end]=range.slice(6).split('-').map(Number);
+        return new Response(source.slice(start,end+1),{status:206,headers:{
+          'Content-Range':`bytes ${mode==='shifted'?start+1:start}-${end}/${source.length}`,
+        }});
+      },
+    });
+    assert.deepEqual(received,[['a',7,8,9],['b',10,11]]);
+    assert.equal(transferred,mode==='ranges'?5:source.length);
+    assert.deepEqual(calls,mode==='ranges'?['bytes=0-2',`bytes=${gap}-${gap+1}`]:mode==='ignored'?['bytes=0-2']:['bytes=0-2',undefined]);
+  }
+});

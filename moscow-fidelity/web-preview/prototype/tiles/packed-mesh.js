@@ -19,25 +19,57 @@ async function rangeBytes(base,pack,start,end,fetcher){
   return bytes;
 }
 
-// Small district packs use whole, immutable parts on static hosts. A single
-// request can serve many meshes; byte ranges and the parent city are optional.
-async function visitParts(files,base,pack,visit,fetcher,onTransfer,concurrency){
+// A mobile view usually needs only a few blocks from each 4 MiB district
+// part. Merge nearby blocks, and keep whole-part delivery for static hosts.
+async function visitParts(files,base,pack,visit,fetcher,onTransfer,concurrency,partial=false){
   const groups=new Map();
   for(const file of new Set(files)){
     const [part,offset,length]=pack.entries[file]??[];
-    const size=pack.parts[part]?.bytes;
+    const size=pack.parts[part]?.bytes, end=offset+length-1;
     if(!Number.isSafeInteger(size)||!Number.isSafeInteger(offset)||!Number.isSafeInteger(length)||
-      offset<0||length<=0||offset+length>size)throw Error('Некорректная запись части: '+file);
+      offset<0||length<=0||!Number.isSafeInteger(end)||end>=size)throw Error('Некорректная запись части: '+file);
     if(!groups.has(part))groups.set(part,[]);
-    groups.get(part).push({file,offset,length});
+    groups.get(part).push({file,offset,length,end});
   }
   await mapConcurrent([...groups],async([part,items])=>{
-    const spec=pack.parts[part],r=await fetcher(new URL(spec.url,base));
-    if(!r.ok)throw Error('Не загружена геометрия района: '+spec.url);
-    const bytes=await r.arrayBuffer();
-    if(bytes.byteLength!==spec.bytes)throw Error('Неполная часть геометрии: '+spec.url);
-    onTransfer(bytes.byteLength);
-    for(const {file,offset,length} of items)await visit(file,bytes.slice(offset,offset+length));
+    const spec=pack.parts[part],url=new URL(spec.url,base);
+    async function readWhole(){
+      const r=await fetcher(url);
+      if(!r.ok)throw Error('Не загружена геометрия района: '+spec.url);
+      const bytes=await r.arrayBuffer();
+      if(bytes.byteLength!==spec.bytes)throw Error('Неполная часть геометрии: '+spec.url);
+      onTransfer(bytes.byteLength);
+      return bytes;
+    }
+    // A server or carrier may ignore Range. Reuse its bounded, complete
+    // response for every remaining block of this part.
+    let whole;
+    if(!partial)whole=await readWhole();
+    const batches=groupEntries(items.sort((a,b)=>a.offset-b.offset),spec.bytes,256*1024);
+    for(const {start,end,entries} of batches){
+      let bytes=whole,origin=0;
+      if(!bytes){
+        try{
+          const r=await fetcher(url,{headers:{Range:`bytes=${start}-${end}`}});
+          if(r.status===200){
+            whole=await r.arrayBuffer();
+            if(whole.byteLength!==spec.bytes)throw Error('Неполная часть геометрии');
+            bytes=whole;
+          }else{
+            if(r.status!==206 || r.headers.get('Content-Range')!==`bytes ${start}-${end}/${spec.bytes}`){
+              await r.body?.cancel();throw Error('Неверный диапазон');
+            }
+            bytes=await r.arrayBuffer();
+            if(bytes.byteLength!==end-start+1)throw Error('Неполный диапазон');
+            origin=start;
+          }
+          onTransfer(bytes.byteLength);
+        }catch{
+          whole=await readWhole();bytes=whole;origin=0;
+        }
+      }
+      for(const {file,offset,length} of entries)await visit(file,bytes.slice(offset-origin,offset-origin+length));
+    }
   },concurrency);
 }
 
@@ -59,6 +91,10 @@ export async function meshBytes(file,base,pack=null,fetcher=fetch){
 
 export function planMeshBatches(files,pack,{maxBytes=8*1048576,maxGapBytes=32768}={}){
   const entries=[...new Set(files)].map(file=>packEntry(file,pack)).sort((a,b)=>a.offset-b.offset);
+  return groupEntries(entries,maxBytes,maxGapBytes);
+}
+
+function groupEntries(entries,maxBytes,maxGapBytes){
   const batches=[];
   for(const entry of entries){
     let group=batches.at(-1);
@@ -70,8 +106,8 @@ export function planMeshBatches(files,pack,{maxBytes=8*1048576,maxGapBytes=32768
   return batches;
 }
 
-export async function visitMeshBatches(files,base,pack,visit,{fetcher=fetch,onTransfer=()=>{},concurrency=4,...limits}={}){
-  if(pack?.version===2)return visitParts(files,base,pack,visit,fetcher,onTransfer,concurrency);
+export async function visitMeshBatches(files,base,pack,visit,{fetcher=fetch,onTransfer=()=>{},concurrency=4,partial=false,...limits}={}){
+  if(pack?.version===2)return visitParts(files,base,pack,visit,fetcher,onTransfer,concurrency,partial);
   if(!pack)return mapConcurrent([...new Set(files)],async file=>{
     const bytes=await meshBytes(file,base,null,fetcher);onTransfer(bytes.byteLength);await visit(file,bytes);
   },concurrency);

@@ -140,6 +140,7 @@
     "assets-ekaterinburg-r4/tileset.json": "assets-ekaterinburg-r3/tileset.json"
   },
   "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/",
+  "mobileAssetMirror": "https://nuray-assets-niemandx.storage.yandexcloud.net/",
   "defaultLayout": "merged",
   "overviewElevation": 250.3297576904297,
   "visibilityMetadata": {

@@ -36,3 +36,20 @@ test('legacy uncompressed files still load; failed work settles before returning
   await assert.rejects(mapConcurrent([0,1,2,3,4,5],async n=>{seen.push(n);active++;try{if(n===0)throw Error('failed');await new Promise(r=>setTimeout(r,10));}finally{active--;}}),/failed/);
   assert.equal(active,0);assert.ok(seen.length<=4);
 });
+
+test('mobile transport retries interrupted bodies and uses the second bucket address for the same range',async()=>{
+  const {mobileAssetFetch}=await import('../prototype/tiles/mobile-asset-fetch.js');
+  const base='https://storage.example/bucket/',mirror='https://bucket.storage.example/';
+  const calls=[];
+  const fetcher=mobileAssetFetch(base,mirror,async(url,opts)=>{
+    calls.push(url.href);
+    assert.equal(opts.headers.Range,'bytes=3-4');
+    if(calls.length===1)return new Response(new ReadableStream({start(c){c.error(new TypeError('Load failed'));}}));
+    if(calls.length===2)return new Response(new Uint8Array([5]),{headers:{'Content-Length':'2'}});
+    return new Response(new Uint8Array([5,6]),{status:206,headers:{'Content-Range':'bytes 3-4/10'}});
+  });
+  const result=await fetcher(new URL('release/a.pack',base),{headers:{Range:'bytes=3-4'}});
+  assert.equal(result.status,206);assert.equal(result.headers.get('Content-Range'),'bytes 3-4/10');
+  assert.deepEqual([...new Uint8Array(await result.arrayBuffer())],[5,6]);
+  assert.deepEqual(calls,[base+'release/a.pack',base+'release/a.pack',mirror+'release/a.pack']);
+});

@@ -3,7 +3,8 @@ import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
 import {MergedGlbRenderer} from './merged-glb-renderer.js?v=embedded-trace-1';
 import {TileRenderer} from './tile-renderer.js?v=ramenki-1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=mobile-backbuffer-1';
+import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=mobile-delivery-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=city-measure-1';
@@ -17,12 +18,18 @@ const fixedDistrict=project==='ramenki'||project==='ekaterinburg';
 let mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
 let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
 let canvas=$('scene'),renderer,measureTools;
+let resumeTileLoad;
 let initialized=false,pending=false,draining=false,layerChanging=false,debounce,currentDrain=Promise.resolve();
 function tilesMidHeight(tiles){
   const heights=tiles.map(t=>t.bounds.min[1]).sort((a,b)=>a-b);
   return heights[Math.floor(heights.length/2)];
 }
-function fail(message){$('error').hidden=false;$('error').textContent=message;$('loading').hidden=true;$('retry').hidden=false;console.error(message);}
+function fail(message){
+  resumeTileLoad=null;
+  $('retry').textContent='Восстановить сцену';$('retry').hidden=false;
+  $('error').textContent=message;$('error').hidden=false;$('loading').hidden=true;
+  console.error(message);
+}
 function report(s){
   const st=renderer.streamStats;canvas.dataset.camera=JSON.stringify(renderer.camera);
   if(mergedMode)$('stats-scope').textContent='Счётчики относятся к включённым объектам всей карты. Рейтрейс учитывает их и вне кадра; отключённые объекты не видны лучам.';
@@ -80,7 +87,7 @@ async function drainTiles(){
   try{
     while(pending&&!layerChanging){pending=false;
       const modes=renderer.chooseTiles({full:$('streaming').value==='full'});
-      await renderer.updateTiles(modes);
+      await updateVisibleTiles(modes);
     }
   }catch(e){renderer.loading=false;fail(e.message);$('activity').textContent='Ошибка загрузки';}
   finally{draining=false;$('engine').disabled=false;renderer.publish(true);}
@@ -124,7 +131,26 @@ $('backend').onchange=e=>{
   }
   location.href=url.href;
 };
-$('retry').onclick=()=>location.reload();
+async function updateVisibleTiles(modes){
+  for(;;){
+    try{
+      await renderer.updateTiles(modes);
+      if(initialized)$('loading').hidden=true;
+      return;
+    }catch(error){
+      if(!(error instanceof MobileAssetError) || !renderer.running)throw error;
+      renderer.loading=false;
+      fail('Геометрия района. '+error.message);
+      $('retry').textContent='Продолжить загрузку';
+      await new Promise(resolve=>{resumeTileLoad=resolve;});
+      $('error').hidden=true;$('error').textContent='';$('retry').hidden=true;$('loading').hidden=false;
+    }
+  }
+}
+$('retry').onclick=()=>{
+  if(!resumeTileLoad){location.reload();return;}
+  const resume=resumeTileLoad;resumeTileLoad=null;resume();
+};
 $('measure-scene').onclick=async()=>{
   const button=$('measure-scene'),output=$('benchmark-result');button.disabled=true;output.hidden=false;delete output.dataset.result;output.textContent='Замер: 8 кадров прогрева + 48 кадров. Камеру пока не двигать.';
   try{const result=await renderer.measure(48);const record={layout:mergedMode?'merged-glb':'tiles',camera:structuredClone(renderer.camera),...result};output.textContent=JSON.stringify(record,null,2);output.dataset.result=JSON.stringify(record);}
@@ -248,9 +274,12 @@ async function openViewer(){
     for(const option of $('engine').options)option.disabled=option.value!=='raster';
     $('samples').closest('label').hidden=true;
   }
+  if(isGL && renderer.mobile && config.mobileAssetMirror){
+    renderer.mobileAssetFetch=mobileAssetFetch(assetBase,config.mobileAssetMirror);
+  }
   bindCameraInput(canvas,()=>renderer,()=>initialized,moved);
   if(!mergedMode&&config.meshPacks?.[config.catalog]){
-    const p=await fetch(new URL(config.meshPacks[config.catalog],configURL));
+    const p=await (renderer.mobileAssetFetch??fetch)(new URL(config.meshPacks[config.catalog],configURL));
     if(!p.ok)throw Error('Не найден индекс контейнера тайлов');
     renderer.meshPack=await p.json();
   }
@@ -412,7 +441,7 @@ async function openViewer(){
     if(selected)$('view-name').textContent=button.firstChild.textContent;
   });
   if(approvedCamera)$('view-name').textContent='Сохранённый вид';
-  await renderer.updateTiles(renderer.chooseTiles({full:$('streaming').value==='full'}));await installSceneLayers(renderer,config.settingsCatalogs?.[config.catalog]||config.catalog,applySceneLayers);
+  await updateVisibleTiles(renderer.chooseTiles({full:$('streaming').value==='full'}));await installSceneLayers(renderer,config.settingsCatalogs?.[config.catalog]||config.catalog,applySceneLayers);
   if(params.get('instanceCulling')==='1')(await import('./main-instance-culling.js?v=gs-16')).installInstanceCulling(renderer);
   if(params.get('splats')==='1')await (await import('./gaussian-panel.js?v=gs-16')).installGaussianPanel(renderer,params.has('splatCatalog')?new URL(params.get('splatCatalog'),assetBase):undefined);
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');

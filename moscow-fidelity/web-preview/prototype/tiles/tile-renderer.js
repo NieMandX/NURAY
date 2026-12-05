@@ -1,7 +1,7 @@
 import {layerDefaults,normalizeLayers,layerVisible} from './scene-layers.js?v=scene-layers-1';
-import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=ramenki-1';
+import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=partial-parts-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
-import {DistrictRenderer} from '../../src/district/renderer.js?v=city-measure-1';
+import {DistrictRenderer} from '../../src/district/renderer.js?v=mobile-delivery-1';
 import {REGION_GPU_PAGE_BYTES} from '../../src/district/gpu-limits.js?v=moscow-defaults-1';
 import {orthographic,lookAt,perspective,multiply,visible} from '../../src/district/math.js?v=moscow-defaults-1';
 import {loadCityMaterials} from '../../src/district/city-materials.js?v=large-region-1';
@@ -36,7 +36,7 @@ export class TileRenderer extends DistrictRenderer {
     let previous=0;this.streamStats.requests++;
     const data=await readAssetJSON(this.assetDelivery?.catalog??{url:url.href,cache:'no-cache'},url,(bytes,total)=>{
       this.streamStats.downloadBytes+=bytes-previous;previous=bytes;this.progress=total>0?Math.min(1,bytes/total):0;this.publish();
-    });
+    },this.mobileAssetFetch);
     return data;
   }
   async open(url){
@@ -93,7 +93,7 @@ export class TileRenderer extends DistrictRenderer {
     let entry=this.meshCache.get(id);
     if(entry){entry.used=performance.now();this.streamStats.cacheHits++;return entry.mesh;}
     const c=this.assets.get(id);
-    if(compressed===undefined){compressed=await meshBytes(c.file,this.base,this.meshPack);this.streamStats.downloadBytes+=compressed.byteLength;this.streamStats.requests++;}
+    if(compressed===undefined){compressed=await meshBytes(c.file,this.base,this.meshPack,this.mobileAssetFetch);this.streamStats.downloadBytes+=compressed.byteLength;this.streamStats.requests++;}
     const raw=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const total=c.vertexBytes+c.indexBytes+c.nodeBytes+c.lineageBytes;
     if(raw.byteLength!==total||c.format!=='nuray-tile-mesh-v1')throw Error('Повреждён блок '+id);
@@ -116,7 +116,8 @@ export class TileRenderer extends DistrictRenderer {
     }
     await visitMeshBatches([...byFile.keys()],this.base,this.meshPack,async(file,bytes)=>{
       for(const id of byFile.get(file))await accept(id,bytes);
-    },{onTransfer:bytes=>{this.streamStats.downloadBytes+=bytes;this.streamStats.requests++;},concurrency:4});
+    },{fetcher:this.mobileAssetFetch,partial:!!this.mobileAssetFetch,concurrency:this.mobileAssetFetch?2:4,
+      onTransfer:bytes=>{this.streamStats.downloadBytes+=bytes;this.streamStats.requests++;}});
   }
   trimCache(active){
     let bytes=[...this.meshCache.values()].reduce((n,c)=>n+c.bytes,0);

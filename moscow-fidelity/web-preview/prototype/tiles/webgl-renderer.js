@@ -6,7 +6,7 @@ import {installSurfaceField,isRoad} from '../../src/district/surface-effects.js?
 import {sunCascades,shadowUniform,inverseMatrix} from '../../src/district/sun-shadows.js?v=moscow-defaults-1';
 import {isFacade,facadePixels} from '../../src/district/facade-relief.js?v=moscow-defaults-1';
 import {contactVertex,contactFragment,contactComposite} from './webgl-contact-ao.js?v=moscow-defaults-1';
-import {TileRenderer} from './tile-renderer.js?v=ramenki-1';
+import {TileRenderer} from './tile-renderer.js?v=mobile-delivery-1';
 import {mapConcurrent} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 import {activeChunkIds,sceneInstances,rasterLayout} from './tile-scene.js?v=moscow-defaults-1';
 import {lookAt,perspective,orthographic,multiply,normalize,visible} from '../../src/district/math.js?v=moscow-defaults-1';
@@ -93,7 +93,7 @@ export class WebGLTileRenderer extends TileRenderer {
     let loaded=0;
     await mapConcurrent(images.slice(1),async(_,j)=>{const i=j+1;
       if(facadeImages.has(images[i])){gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.albedo);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,facadePixels(size,size));loaded++;return;}
-      const r=await fetch(new URL(images[i],this.base));if(!r.ok)throw Error('Не найдена текстура '+images[i]);
+      const r=await (this.mobileAssetFetch??fetch)(new URL(images[i],this.base));if(!r.ok)throw Error('Не найдена текстура '+images[i]);
       // Canvas resizing also works in Safari, where createImageBitmap resize
       // options have varied between versions. Preserve the source UV origin.
       const blob=await r.blob();this.streamStats.downloadBytes+=blob.size;this.streamStats.requests++;
@@ -102,7 +102,7 @@ export class WebGLTileRenderer extends TileRenderer {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.albedo);
       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,scratch);
       this.progress=++loaded/(images.length-1);this.publish();
-    });
+    },this.mobileAssetFetch?2:4);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     const data=new Float32Array(materials.length*12);
     materials.forEach((m,i)=>data.set([...m.color,m.roughness,m.metallic,m.ior,m.kind,m.alphaCutoff,layers.get(m.texture)||0,isFacade(m)?1:groundMaterialRole(m),isRoad(m)?1:0,0],i*12));

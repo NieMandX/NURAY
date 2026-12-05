@@ -37,7 +37,8 @@ const stats=document.getElementById('show-performance');
 stats.checked=false;
 function updateStats(){document.body.dataset.showPerformance=String(stats.checked);}
 updateStats();stats.addEventListener('change',updateStats);
-document.getElementById('retry').addEventListener('click',()=>location.reload());
+// The viewer replaces this bootstrap fallback once it can resume individual tiles.
+document.getElementById('retry').onclick??=()=>location.reload();
 
 const fullscreen=document.getElementById('fullscreen-toggle'),notice=document.getElementById('fullscreen-status');
 const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement;

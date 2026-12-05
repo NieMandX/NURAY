@@ -12,8 +12,9 @@ export function installSurfaceField(owner,values=new Float32Array([0,0,8,0,0,2,0
  }
 }
 export async function loadSurfaceField(owner,url){
- const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error('Не найден индекс берегов и дорожных полос');const meta=await r.json();
- const response=await fetch(new URL(meta.file,url));if(!response.ok)throw Error('Не найден файл берегов и дорожных полос');
+ const fetcher=owner.mobileAssetFetch??fetch;
+ const r=await fetcher(url,{cache:'no-cache'});if(!r.ok)throw Error('Не найден индекс берегов и дорожных полос');const meta=await r.json();
+ const response=await fetcher(new URL(meta.file,url));if(!response.ok)throw Error('Не найден файл берегов и дорожных полос');
  const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
  if(hash!==meta.sha256||bytes.byteLength!==meta.float4Count*16)throw Error('Проверка индекса берегов и дорог не прошла');
