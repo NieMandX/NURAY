@@ -28,6 +28,11 @@ function fail(message){
   resumeTileLoad=null;
   $('retry').textContent='Восстановить сцену';$('retry').hidden=false;
   $('error').textContent=message;$('error').hidden=false;$('loading').hidden=true;
+  if(mobileWhole){
+    const tiles=new URL(location.href);tiles.searchParams.set('layout','tiles');
+    const link=document.createElement('a');link.href=tiles.href;link.textContent='Открыть исходную сцену по участкам';
+    $('error').append(document.createElement('br'),link);
+  }
   console.error(message);
 }
 function report(s){
@@ -183,7 +188,7 @@ async function openViewer(){
   const useGL=requestedBackend==='webgl2'||!navigator.gpu||(requestedBackend==='auto'&&touchDevice&&!(isPetersburg&&mergedMode));
   if(fixedDistrict && config.defaultLayout==='merged'){
     const layout=params.get('layout')??config.defaultLayout;
-    mobileWhole=useGL && layout==='merged' && !!config.assetDelivery?.[config.catalog]?.mobile;
+    mobileWhole=useGL && layout==='merged' && !!config.assetDelivery?.[config.catalog]?.webglRaster;
     mergedMode=layout==='merged' && (!useGL||mobileWhole);
   }
   // Mirrors are opt-in and replace only the compressed GLB, keeping the same
@@ -213,7 +218,7 @@ async function openViewer(){
     $('model-link').href=new URL(delivery?.merged?.url||'merged/model.gltf',catalogURL).href;$('model-link').textContent='Вся Москва · glTF'+(delivery?.merged?.encoding==='gzip'?' gzip':'');
     $('model-buffer-link').href=new URL(delivery?.mergedBuffer?.url||'merged/model.bin',catalogURL).href;$('model-buffer-link').textContent='Буфер BIN'+(delivery?.mergedBuffer?.encoding==='gzip'?' gzip':'');$('model-buffer-link').hidden=false;
   }
-  if(!mobileWhole)readAssetJSON((!mergedMode&&config.assetDelivery?.[config.catalog]?.validation)||{url:validationURL.href,cache:'no-cache'},catalogURL).then(r=>{
+  readAssetJSON((!mergedMode&&config.assetDelivery?.[config.catalog]?.validation)||{url:validationURL.href,cache:'no-cache'},catalogURL).then(r=>{
     if(mergedMode){$('validation').textContent=r.passed?`Единая сцена проверена: ${r.objects} объекта, ${r.gpuBatches} групп отрисовки. Атрибуты вершин и матрицы инстансов сохранены; геометрия не упрощена.`:'Проверка сцены выявила расхождения';return;}
     if(r.adapter==='fixed-district'||r.adapter==='2gis-browser-source-review'){
       $('validation').textContent=`Проверены ${r.tiles} тайла, ${r.meshes} блока геометрии и ${r.instances.toLocaleString('ru-RU')} экземпляров.`;return;
@@ -248,7 +253,7 @@ async function openViewer(){
   $('backend').value=['auto','webgpu','webgl2'].includes(requestedBackend)?requestedBackend:'auto';
   if(mergedMode&&useGL&&!mobileWhole)throw Error('Пробная цельная сцена требует WebGPU. Тайловая версия доступна по ссылке внизу.');
   if(mobileWhole){
-    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=1');
+    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=original-raster-1');
     renderer=new MobileGlbRenderer(canvas,report,fail);
   }else renderer=mergedMode?new MergedGlbRenderer(canvas,report,fail):useGL?new WebGLTileRenderer(canvas,report,fail):new TileRenderer(canvas,report,fail);
   renderer.state.engine=!useGL&&['trace','cascade'].includes(requestedEngine)?requestedEngine:'raster';
@@ -278,7 +283,7 @@ async function openViewer(){
     for(const option of $('engine').options)option.disabled=option.value!=='raster';
     $('samples').closest('label').hidden=true;
   }
-  if(isGL && renderer.mobile && !mobileWhole && config.mobileAssetMirror){
+  if(isGL && renderer.mobile && config.mobileAssetMirror){
     renderer.mobileAssetFetch=mobileAssetFetch(assetBase,config.mobileAssetMirror);
   }
   bindCameraInput(canvas,()=>renderer,()=>initialized,moved);
@@ -290,7 +295,7 @@ async function openViewer(){
   if(mergedMode&&config.visibilityMetadata?.[config.catalog])renderer.visibilityURL=new URL(config.visibilityMetadata[config.catalog],configURL);
   renderer.assetDelivery=config.assetDelivery?.[config.catalog];
   if(mirror)renderer.assetDelivery={...renderer.assetDelivery,merged:{...renderer.assetDelivery.merged,url:new URL(mirror.url,configURL).href}};
-  if(mobileWhole && config.mobileAssetMirror)renderer.mobileMirrorURL=new URL(renderer.assetDelivery.mobile.url,new URL(config.catalog,config.mobileAssetMirror));
+  if(mobileWhole && config.mobileAssetMirror)renderer.mobileMirrorURL=new URL(renderer.assetDelivery.webglRaster.url,new URL(config.catalog,config.mobileAssetMirror));
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
@@ -298,8 +303,7 @@ async function openViewer(){
     await hydrateAreas(renderer,renderer.manualTiles);
   }
   if(mobileWhole){
-    $('model-link').href=renderer.modelURL.href;$('model-link').textContent='Мобильная модель · GLB gzip';
-    $('validation').textContent='Мобильный GLB · весь район 3 × 3 км';
+    $('model-link').href=renderer.modelURL.href;$('model-link').textContent='Исходная модель · GLB gzip';
   }else if(mergedMode&&renderer.modelURL){
     const delivery=renderer.assetDelivery;
     $('model-link').href=new URL(delivery?.merged?.url||renderer.modelURL.href,catalogURL).href;
@@ -312,7 +316,7 @@ async function openViewer(){
       $('model-buffer-link').hidden=false;
     }
   }
-  if(!mobileWhole&&config.surfaceEffects?.[config.catalog])await renderer.loadSurfaceEffects(new URL(config.surfaceEffects[config.catalog],assetBase));
+  if(config.surfaceEffects?.[config.catalog])await renderer.loadSurfaceEffects(new URL(config.surfaceEffects[config.catalog],assetBase));
   const sourceGeo=sceneGeography(renderer.tileset,config.geography?.[config.catalog]);
   installWaterPanel(renderer,config.settingsCatalogs?.[config.catalog]||config.catalog,()=>{renderer.revision++;renderer.gpu=null;renderer.publish(true);});
   installHeliodon(renderer,sourceGeo,()=>{renderer.revision++;renderer.gpu=null;renderer.tracer.cache.invalidate();renderer.tracer.reset();renderer.publish(true);},defaultSunPreset(params,approvedDefaults));
@@ -348,8 +352,8 @@ async function openViewer(){
   if(mirror)$('region-subtitle').textContent+=` · зеркало: ${mirror.label}`;
   if(mergedMode){$('streaming').disabled=true;$('streaming').value='full';$('streaming').selectedOptions[0].textContent='Вся карта · единая сцена';$('streaming-note').textContent='Вся карта загружается из объединённой геометрии. Деревья и городские предметы сохраняют общие модели и инстансы.';$('backend-note').textContent='WebGPU · объединённая карта. Растр, рейтрейс и каскады используют включённые объекты всей карты, включая объекты вне кадра.';$('objects-summary').textContent=`Статическая геометрия: 1 объект · общие модели: ${data.nodes-1} · инстансов: ${data.stats.sharedInstances.toLocaleString('ru-RU')}`;}
   if(mobileWhole){
-    $('layout-link').hidden=true;
-    $('backend-note').textContent='WebGL 2 · облегчённый GLB всего района';
+    $('layout-link').textContent='Открыть по участкам';
+    $('backend-note').textContent='WebGL 2 · исходная геометрия всего района';
     $('stats-scope').textContent='Счётчики относятся к объектам единой мобильной модели.';
   }
   if(renderer.traceInGlb)$('backend-note').textContent='WebGPU · растеризация и трассировка лучей используют один GLB всего района.';

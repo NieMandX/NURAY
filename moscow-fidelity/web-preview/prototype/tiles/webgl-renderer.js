@@ -207,7 +207,7 @@ export class WebGLTileRenderer extends TileRenderer {
     for(const c of chunks){
       gl.bindVertexArray(c.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);
       for(let i=5;i<8;i++)gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,c.instanceFirst*48+(i-5)*16);
-      gl.drawElementsInstanced(gl.TRIANGLES,c.triangles*3,gl.UNSIGNED_INT,0,c.instanceCount);
+      gl.drawElementsInstanced(gl.TRIANGLES,c.triangles*3,gl.UNSIGNED_INT,c.indexOffset||0,c.instanceCount);
     }
     gl.bindVertexArray(null);
   }

@@ -75,3 +75,17 @@ test('mobile GLB keeps one decoder stream through an interrupted body, including
     assert.deepEqual(requests,[undefined,'bytes=2-']);
   }
 });
+
+test('Ekaterinburg WebGL uses the original full-district raster GLB from the release',()=>{
+  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
+  const config=read('../ekaterinburg/config.json');
+  const manifest=read('../../../docs/assets-ekaterinburg-3km-r4-manifest.json');
+  const delivery=config.assetDelivery[config.catalog];
+  assert.equal(config.defaultLayout,'merged');
+  assert.equal(delivery.webglRaster.url,'merged/model.glb.gz');
+  const key=config.catalog.replace(/tileset\.json$/,delivery.webglRaster.url);
+  const original=manifest.files.find(file=>file.path===key);
+  assert.equal(delivery.webglRaster.sha256,original.sha256);
+  assert.equal(delivery.webglRaster.bytes,original.bytes);
+  assert.equal(delivery.mergedTrace,'embedded');
+});

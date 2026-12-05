@@ -33,12 +33,30 @@
         ]
       },
       "mergedTrace": "embedded",
-      "mobile": {
-        "url": "merged/mobile-ae5fbd76e9b5cf2d.glb.gz",
+      "webglRaster": {
+        "url": "merged/model.glb.gz",
         "encoding": "gzip",
-        "bytes": 42723991,
-        "sha256": "ae5fbd76e9b5cf2d17ccb950fb63ee2e921ad04435c1c58f3e45b4e22fdc3d58",
-        "decodedBytes": 130111536
+        "bytes": 346962373,
+        "sha256": "511d37bd5bb59b3408829ddc1eebfdd0857edc8a0868fd46aea32f25b64f90ba",
+        "decodedBytes": 1036726288,
+        "decodedSha256": "6353686e3587646973b1b57f0358de3cc341a85ac33b88803ce7a6dc488e62a2",
+        "rangeProofs": [
+          {
+            "offset": 0,
+            "bytes": 65536,
+            "sha256": "b3576789cece48d3b5b1e4ad4e0b8fc5b08ba6c59f488c19f15f8f363d866366"
+          },
+          {
+            "offset": 173448418,
+            "bytes": 65536,
+            "sha256": "34867b45b38a5d162974f50f4ba12156fea67c14853f2a95ec752313964067f3"
+          },
+          {
+            "offset": 346896837,
+            "bytes": 65536,
+            "sha256": "999e9abea82159be22ce070a4e2b74726d4eb4eec1b3fa7cd3e87f424f86dd34"
+          }
+        ]
       }
     }
   },
