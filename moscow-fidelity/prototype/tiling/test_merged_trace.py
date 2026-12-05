@@ -44,4 +44,15 @@ class MergedTraceTest(unittest.TestCase):
                     n+=1
                 self.assertEqual(best,expected)
 
+            # Embedded mode also serves standard glTF: each material must retain
+            # its original oriented triangles even when their centres interleave.
+            ends=folder/'primitive-ends'
+            ends.write_text('7\n81\n160\n')
+            subprocess.run([str(exe),str(source),'0',str(len(vb)),str(len(vb)),str(len(ib)),str(out),str(ends)],
+                           check=True,capture_output=True)
+            indices=out.read_bytes()[:len(ib)]
+            embedded=list(struct.iter_unpack('<3I',indices))
+            for start,end in ((0,7),(7,81),(81,160)):
+                self.assertCountEqual(embedded[start:end],triangles[start:end])
+
 if __name__=='__main__':unittest.main()

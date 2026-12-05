@@ -31,21 +31,32 @@ export class MergedGlbRenderer extends TileRenderer {
     try{
       const data=doc.extras?.nuray;if(data?.format!=='nuray-merged-glb-v1')throw Error('Этот GLB не содержит данных объединённой сцены NURAY');
       this.mergedHeaderSha256=await sha256(header);
+      const embedded=data.embeddedTrace;
+      if(this.assetDelivery?.mergedTrace==='embedded' && !embedded)throw Error('В GLB отсутствует встроенная иерархия лучей');
       {
         const response=await fetch(this.visibilityURL??new URL('merged/visibility.json',catalogURL));
         if(!response.ok&&(this.visibilityURL||response.status!==404))throw Error('Не найдена карта категорий GLB');
-        if(response.ok){this.visibilityMetadata=validateVisibility(await response.json(),await sha256(header),data.draws);
+        if(response.ok){this.visibilityMetadata=validateVisibility(await response.json(),embedded?.sourceHeaderSha256??this.mergedHeaderSha256,data.draws);
         for(const draw of data.draws){const entry=this.visibilityMetadata.get(draw.id);draw.layer=entry.layer??null;draw.fenceTriangles=entry.fenceTriangles??0;}}
       }
-      const manifestResponse=this.assetDelivery?.mergedTrace===false?null:await fetch(new URL('trace/manifest.json',this.modelURL),{cache:'no-cache'});
-      if(manifestResponse?.ok){
-        const manifest=await manifestResponse.json();
-        if(manifest.glbBytes!==length||manifest.headerSha256!==await sha256(header))throw Error('Ускоритель устарел: GLB изменился. Подготовьте merged/trace заново.');
+      let manifest=embedded;
+      if(!manifest && this.assetDelivery?.mergedTrace!==false){
+        const response=await fetch(new URL('trace/manifest.json',this.modelURL),{cache:'no-cache'});
+        if(response.ok){
+          manifest=await response.json();
+          if(manifest.glbBytes!==length||manifest.headerSha256!==this.mergedHeaderSha256)throw Error('Ускоритель не соответствует GLB');
+        }else if(response.status!==404)throw Error('Не удалось загрузить иерархию лучей');
+      }
+      if(manifest){
         this.mergedRecords=new Map(manifest.draws.map(d=>[d.id,d]));
         try{this.mergedPlan=planMergedTrace(data.draws,manifest,this.pageLimit);}
-        catch(error){if(error.code!=='TRACE_CAPACITY'||this.state.engine!=='raster')throw error;this.mergedTraceUnavailable=error.message;}
+        catch(error){
+          if(error.code!=='TRACE_CAPACITY'||(!embedded && this.state.engine!=='raster'))throw error;
+          this.mergedTraceUnavailable=error.message;
+          this.state.engine='raster';
+        }
         if(this.mergedPlan)this.mergedArenas=this.mergedPlan.sizes.map(size=>this.device.createBuffer({label:'Whole scene · shared raster / trace geometry',size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX|GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST}));
-      }else if((manifestResponse && manifestResponse.status!==404)||this.state.engine!=='raster')throw Error('Для полной трассировки подготовьте merged/trace/manifest.json из model.glb');
+      }else if(this.state.engine!=='raster')throw Error('Для полной трассировки требуется иерархия лучей');
       const bounds={min:[data.boundsMSK[0]-data.origin[0],-100,data.origin[1]-data.boundsMSK[3]],max:[data.boundsMSK[2]-data.origin[0],500,data.origin[1]-data.boundsMSK[1]]};
       this.tileset={...data,tileSizeM:data.extentMetres,grid:{columns:1,rows:1},tiles:[{id:'whole',east:0,north:0,boundsMSK:data.boundsMSK,bounds,chunks:[],instances:[]}],chunks:[],textures:{}};
       this.city=this.tileset;this.sceneName='moscow';this.state.exposure=.85;
@@ -53,11 +64,23 @@ export class MergedGlbRenderer extends TileRenderer {
       this.shadowMatrix=multiply(orthographic(span*.8,.1,span*4),lookAt(this.sun.map((x,i)=>center[i]+x*span*2),center));
       const wanted=new Map();doc.images.forEach((im,i)=>wanted.set(im.bufferView,{type:'image',image:im,index:i}));wanted.set(data.transformsView,{type:'transforms'});
       for(const draw of data.draws){wanted.set(draw.vertexView,{type:'vertex',draw});wanted.set(draw.indexView,{type:'index',draw});}
+      if(embedded && this.mergedPlan){
+        for(const record of embedded.draws){
+          const view=doc.bufferViews[record.nodeView];
+          if(!view||view.byteLength!==record.nodeBytes||wanted.has(record.nodeView))throw Error('Неверный диапазон BVH в GLB');
+          wanted.set(record.nodeView,{type:'nodes',record});
+        }
+      }
       const urls=new Map();let position=0,uploadMs=0,materialsReady=false;
       for(const [id,action] of [...wanted].sort((a,b)=>doc.bufferViews[a[0]].byteOffset-doc.bufferViews[b[0]].byteOffset)){
         const view=doc.bufferViews[id];if(view.byteOffset<position)throw Error('Перекрывающиеся GPU-диапазоны в GLB');
         await reader.take(view.byteOffset-position,false);const bytes=await reader.take(view.byteLength);position=view.byteOffset+view.byteLength;
-        if(action.type==='image'){
+        if(action.type==='nodes'){
+          const {record}=action;
+          if(await sha256(bytes)!==record.nodeSha256)throw Error('Нарушена целостность BVH в GLB');
+          const descriptor=this.mergedPlan.descriptors.get(record.id);
+          this.device.queue.writeBuffer(this.mergedArenas[descriptor.page],descriptor.nodes*4,bytes);
+        }else if(action.type==='image'){
           const url=URL.createObjectURL(new Blob([bytes],{type:action.image.mimeType}));this.objectURLs.push(url);urls.set(action.image.name,url);
         }else if(action.type==='transforms'){
           this.setInstances(bytes.buffer);this.rasterInstanceBytes=bytes.byteLength;
@@ -90,6 +113,7 @@ export class MergedGlbRenderer extends TileRenderer {
       if(reader.bytes!==expectedStreamBytes)throw Error('Размер сцены не совпадает с заголовком');
       await reader.finish();
       await this.device.queue.onSubmittedWorkDone();
+      this.traceInGlb=!!embedded && !!this.mergedPlan;
       this.chunks=[...this.rasterMeshes.values()];
       if(this.visibilityMetadata){this.fenceVisibility=new MergedFenceVisibility(this);await this.fenceVisibility.init(this.visibilityMetadata);}
       this.stats.geometryBytes=this.streamStats.residentBytes+this.rasterInstanceBytes+(this.fenceVisibility?.buffers.reduce((n,b)=>n+b.size,0)??0);this.stats.bvhBytes=this.mergedPlan?[...this.mergedPlan.records.values()].reduce((n,d)=>n+d.nodeBytes,0):0;
@@ -107,6 +131,12 @@ export class MergedGlbRenderer extends TileRenderer {
     if(!this.mergedPlan)throw Error('Для этого GLB ещё не подготовлен ускоритель merged/trace');
     this.ready=false;this.loading=true;this.phase='Ускоритель лучей · вся карта';this.progress=0;this.publish(true);
     const start=performance.now();await this.device.queue.onSubmittedWorkDone();
+    if(!this.traceInGlb)await this.uploadTraceCache();
+    this.phase='Иерархия всех объектов и инстансов';this.publish(true);
+    this.tracer.pages=this.mergedArenas;this.rebuildMergedScene();
+    this.stats.bvhBuildMs=performance.now()-start;this.mergedTraceReady=true;
+  }
+  async uploadTraceCache(){
     for(const [i,c] of [...this.mergedPlan.records.values()].entries()){
       const response=await fetch(new URL('trace/'+c.file,this.modelURL));if(!response.ok)throw Error('Не найден ускоритель '+c.file);
       const compressed=await response.arrayBuffer();this.streamStats.requests++;this.streamStats.downloadBytes+=compressed.byteLength;
@@ -117,9 +147,6 @@ export class MergedGlbRenderer extends TileRenderer {
       this.device.queue.writeBuffer(this.mergedArenas[d.page],d.index*4,bytes);
       await this.device.queue.onSubmittedWorkDone();this.progress=(i+1)/this.chunks.length;this.publish(true);
     }
-    this.phase='Иерархия всех объектов и инстансов';this.publish(true);
-    this.tracer.pages=this.mergedArenas;this.rebuildMergedScene();
-    this.stats.bvhBuildMs=performance.now()-start;this.mergedTraceReady=true;
   }
   rebuildMergedScene(){
     const assets=new Map([...this.mergedPlan.records.values()].map(c=>[c.id,c]));

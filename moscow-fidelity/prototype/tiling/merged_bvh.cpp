@@ -43,6 +43,22 @@ struct Builder {
     if(middle==start||middle==end)middle=(start+end)/2;
     build(start,middle,level+1);build(middle,end,level+1);nodes[node].first=nodes.size();nodes[node].count=0;
   }
+  // Keep each glTF primitive's index accessor valid for ordinary GLB readers.
+  // Subtrees may reorder triangles only within their original primitive.
+  void buildPrimitives(const std::vector<uint32_t>& ends,size_t first,size_t last,unsigned level=0){
+    uint32_t start=first?ends[first-1]:0;
+    if(last-first==1){build(start,ends[first],level);return;}
+    size_t node=nodes.size(),middle=first+(last-first)/2;
+    nodes.emplace_back();
+    buildPrimitives(ends,first,middle,level+1);
+    size_t right=nodes.size();
+    buildPrimitives(ends,middle,last,level+1);
+    for(int a=0;a<3;a++){
+      nodes[node].lo[a]=std::min(nodes[node+1].lo[a],nodes[right].lo[a]);
+      nodes[node].hi[a]=std::max(nodes[node+1].hi[a],nodes[right].hi[a]);
+    }
+    nodes[node].first=nodes.size();nodes[node].count=0;
+  }
   // Validate traversal escape indices, complete leaf coverage and containment.
   uint32_t validate(uint32_t node,uint32_t& cursor) const {
     if(node>=nodes.size())throw std::runtime_error("BVH node out of range");const auto& n=nodes[node];
@@ -56,14 +72,23 @@ std::vector<uint32_t> read(std::ifstream& f,uint64_t offset,uint64_t bytes){
   if(bytes%4)throw std::runtime_error("Unaligned geometry");std::vector<uint32_t> out(bytes/4);f.seekg(offset);f.read(reinterpret_cast<char*>(out.data()),bytes);if(!f)throw std::runtime_error("Truncated GLB");return out;
 }
 int main(int argc,char** argv){try{
-  if(argc!=7)throw std::runtime_error("usage: merged_bvh GLB vertexOffset vertexBytes indexOffset indexBytes output");
+  if(argc!=7 && argc!=8)throw std::runtime_error("usage: merged_bvh GLB vertexOffset vertexBytes indexOffset indexBytes output [primitiveEndFile]");
   std::ifstream input(argv[1],std::ios::binary);auto vertices=read(input,std::stoull(argv[2]),std::stoull(argv[3]));auto indices=read(input,std::stoull(argv[4]),std::stoull(argv[5]));
   if(vertices.size()%8||indices.size()%3||indices.empty())throw std::runtime_error("Invalid mesh layout");
   Builder b;auto count=indices.size()/3;b.bounds.resize(count);b.order.resize(count);std::iota(b.order.begin(),b.order.end(),0);b.nodes.reserve(count/2);
   Bounds local;
   for(size_t v=0;v<vertices.size();v+=8)for(int a=0;a<3;a++){float p;std::memcpy(&p,&vertices[v+a],4);if(!std::isfinite(p))throw std::runtime_error("Nonfinite vertex");local.lo[a]=std::min(local.lo[a],p);local.hi[a]=std::max(local.hi[a],p);}
   for(size_t t=0;t<count;t++)for(int c=0;c<3;c++){auto v=uint64_t(indices[t*3+c])*8;if(v+7>=vertices.size())throw std::runtime_error("Invalid vertex index");for(int a=0;a<3;a++){float p;std::memcpy(&p,&vertices[v+a],4);b.bounds[t].lo[a]=std::min(b.bounds[t].lo[a],std::nextafter(p-.00002f,-INFINITY));b.bounds[t].hi[a]=std::max(b.bounds[t].hi[a],std::nextafter(p+.00002f,INFINITY));}}
-  b.build(0,count);uint32_t cursor=0;if(b.validate(0,cursor)!=b.nodes.size()||cursor!=count)throw std::runtime_error("Incomplete BVH");
+  if(argc==8){
+    std::ifstream groups(argv[7]);std::vector<uint32_t> ends;uint32_t end;
+    while(groups>>end){
+      if(end<=(ends.empty()?0:ends.back()) || end>count)throw std::runtime_error("Invalid primitive end");
+      ends.push_back(end);
+    }
+    if(!groups.eof() || ends.empty() || ends.back()!=count)throw std::runtime_error("Incomplete primitive ranges");
+    b.buildPrimitives(ends,0,ends.size());
+  }else b.build(0,count);
+  uint32_t cursor=0;if(b.validate(0,cursor)!=b.nodes.size()||cursor!=count)throw std::runtime_error("Incomplete BVH");
   std::vector<uint32_t> sorted(indices.size());for(size_t i=0;i<count;i++)std::copy_n(indices.data()+b.order[i]*3,3,sorted.data()+i*3);
   std::ofstream output(argv[6],std::ios::binary);output.write(reinterpret_cast<char*>(sorted.data()),sorted.size()*4);output.write(reinterpret_cast<char*>(b.nodes.data()),b.nodes.size()*32);if(!output)throw std::runtime_error("Cannot write BVH");
   std::cout.precision(10);std::cout<<"{\"nodeCount\":"<<b.nodes.size()<<",\"maxDepth\":"<<b.depth<<",\"triangles\":"<<count<<",\"bounds\":{\"min\":["<<local.lo[0]<<","<<local.lo[1]<<","<<local.lo[2]<<"],\"max\":["<<local.hi[0]<<","<<local.hi[1]<<","<<local.hi[2]<<"]}}\n";

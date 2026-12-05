@@ -1,9 +1,9 @@
 import {installSceneLayers} from './scene-layers.js?v=scene-layers-1';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
-import {MergedGlbRenderer} from './merged-glb-renderer.js?v=ekaterinburg-glb-1';
+import {MergedGlbRenderer} from './merged-glb-renderer.js?v=embedded-trace-1';
 import {TileRenderer} from './tile-renderer.js?v=ramenki-1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=ramenki-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=mobile-backbuffer-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=city-measure-1';
@@ -92,16 +92,6 @@ async function applySceneLayers(value){
 }
 $('engine').onchange=()=>{
   const engine=$('engine').value;
-  const needsTiles=renderer.merged && engine!=='raster';
-  const restoreMerged=!renderer.merged && engine==='raster' && !new URLSearchParams(location.search).has('layout');
-  if(renderer.assetDelivery?.mergedTrace===false && (needsTiles || restoreMerged)){
-    const url=new URL(location.href);
-    url.searchParams.set('engine',engine);
-    url.searchParams.set('camera',JSON.stringify(renderer.camera));
-    if(renderer.merged)url.searchParams.delete('layout');
-    location.assign(url);
-    return;
-  }
   renderer.ready=false;renderer.state.engine=engine;
   if(!mergedMode&&!manualMode&&engine!=='raster')$('streaming').value='auto';
   renderer.syncWaterPanel?.();
@@ -160,14 +150,14 @@ async function openViewer(){
   }
   const approvedDefaults=viewerDefaults(config.catalog),defaults=approvedDefaults.display;
   const isPetersburg=approvedDefaults.id.startsWith('spb-');
-  const requestedBackend=params.get('renderer')||defaults.renderer;
   const requestedEngine=params.get('engine')??defaults.engine;
   const touchDevice=matchMedia('(pointer: coarse)').matches||/iPad|iPhone|Android/.test(navigator.userAgent);
+  const defaultBackend=fixedDistrict && config.defaultLayout==='merged' && touchDevice?'auto':defaults.renderer;
+  const requestedBackend=params.get('renderer')||defaultBackend;
   const useGL=requestedBackend==='webgl2'||!navigator.gpu||(requestedBackend==='auto'&&touchDevice&&!(isPetersburg&&mergedMode));
   if(fixedDistrict && config.defaultLayout==='merged'){
     const layout=params.get('layout')??config.defaultLayout;
-    const needsTiledTrace=['trace','cascade'].includes(requestedEngine) && config.assetDelivery?.[config.catalog]?.mergedTrace===false;
-    mergedMode=layout==='merged' && !useGL && !needsTiledTrace;
+    mergedMode=layout==='merged' && !useGL;
   }
   // Mirrors are opt-in and replace only the compressed GLB, keeping the same
   // catalog identity, materials, visibility, presets and integrity checks.
@@ -268,6 +258,7 @@ async function openViewer(){
   renderer.assetDelivery=config.assetDelivery?.[config.catalog];
   if(mirror)renderer.assetDelivery={...renderer.assetDelivery,merged:{...renderer.assetDelivery.merged,url:new URL(mirror.url,configURL).href}};
   await renderer.open(catalogURL);
+  $('engine').value=renderer.state.engine;
   if(manualMode){
     renderer.manualTiles=areaTileIds(renderer.tileset.manualAreas);
     await hydrateAreas(renderer,renderer.manualTiles);
@@ -319,7 +310,7 @@ async function openViewer(){
   }
   if(mirror)$('region-subtitle').textContent+=` · зеркало: ${mirror.label}`;
   if(mergedMode){$('streaming').disabled=true;$('streaming').value='full';$('streaming').selectedOptions[0].textContent='Вся карта · единая сцена';$('streaming-note').textContent='Вся карта загружается из объединённой геометрии. Деревья и городские предметы сохраняют общие модели и инстансы.';$('backend-note').textContent='WebGPU · объединённая карта. Растр, рейтрейс и каскады используют включённые объекты всей карты, включая объекты вне кадра.';$('objects-summary').textContent=`Статическая геометрия: 1 объект · общие модели: ${data.nodes-1} · инстансов: ${data.stats.sharedInstances.toLocaleString('ru-RU')}`;}
-  if(mergedMode && renderer.assetDelivery?.mergedTrace===false)$('backend-note').textContent='WebGPU · весь район в едином GLB. Для трассировки лучей загружается тайловая версия.';
+  if(renderer.traceInGlb)$('backend-note').textContent='WebGPU · растеризация и трассировка лучей используют один GLB всего района.';
   if(mergedMode&&renderer.mergedTraceUnavailable){$('backend-note').textContent='WebGPU · вся карта в растеризации. '+renderer.mergedTraceUnavailable;for(const o of $('engine').options)if(o.value!=='raster')o.disabled=true;}
   canvas.setAttribute('aria-label',`Трёхмерная модель · ${regionName}`);
   if(!isMoscow){

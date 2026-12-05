@@ -39,7 +39,9 @@ export class WebGLTileRenderer extends TileRenderer {
     this.cacheBudget=(this.mobile?12:24)*1048576;this.queries=[];this.state.engine='raster';
   }
   async init(){
-    const gl=this.canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'high-performance'});
+    // Mobile WebKit can lose an RGB-only drawing buffer on its first presentation.
+    // The scene shaders still output opaque color into the RGBA backbuffer.
+    const gl=this.canvas.getContext('webgl2',{alpha:this.mobile,antialias:false,depth:true,stencil:false,powerPreference:'high-performance'});
     if(!gl)throw Error('WebGL 2 недоступен. Включите аппаратное ускорение или откройте сцену в обновлённом браузере.');
     this.gl=gl;installSurfaceField(this);
     if(typeof DecompressionStream==='undefined')throw Error('Для загрузки тайлов нужен браузер с поддержкой DecompressionStream. Обновите Safari / браузер.');
@@ -115,7 +117,7 @@ export class WebGLTileRenderer extends TileRenderer {
   }
   assertGL(stage){const e=this.gl.getError();if(e!==this.gl.NO_ERROR)throw Error(`WebGL: ${stage}, ошибка 0x${e.toString(16)}`);}
   resize(){
-    if(!this.gl)return;const rect=this.canvas.getBoundingClientRect(),ratio=devicePixelRatio||1;
+    if(!this.gl || this.gl.isContextLost())return;const rect=this.canvas.getBoundingClientRect(),ratio=devicePixelRatio||1;
     let w=Math.max(1,rect.width*ratio),h=Math.max(1,rect.height*ratio);
     const budget=this.state.pixels,scale=budget>0?Math.min(1,Math.sqrt(budget/(w*h))):1;
     w*=scale;h*=scale;const max=this.gl.getParameter(this.gl.MAX_RENDERBUFFER_SIZE),limit=Math.min(1,max/w,max/h);

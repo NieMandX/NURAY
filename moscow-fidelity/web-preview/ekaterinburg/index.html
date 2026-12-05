@@ -122,7 +122,7 @@ header{flex-wrap:wrap}#water-toggle{white-space:nowrap}#water-panel p{margin:7px
     document.getElementById('activity').textContent = 'Ожидаем открытия через HTTP';
     return;
   }
-  import('./app.js?v=ekaterinburg-glb-r4-1').catch(error => {
+  import(new URL('app.js?v=ekaterinburg-embedded-trace-1', document.baseURI).href).catch(error => {
     const notice = document.getElementById('error');
     notice.hidden = false; notice.textContent = error.message;
     document.getElementById('loading').hidden = true;

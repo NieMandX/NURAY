@@ -8,31 +8,31 @@
         "encoding": "gzip"
       },
       "merged": {
-        "url": "merged/model.glb.gz",
+        "url": "merged/model-rt-v1.glb.gz",
         "encoding": "gzip",
-        "bytes": 346962373,
-        "sha256": "511d37bd5bb59b3408829ddc1eebfdd0857edc8a0868fd46aea32f25b64f90ba",
-        "decodedBytes": 1036726288,
-        "decodedSha256": "6353686e3587646973b1b57f0358de3cc341a85ac33b88803ce7a6dc488e62a2",
+        "bytes": 358374583,
+        "sha256": "1402b56576018271e4c2587eb8bc3d2133faa680f353ead44e4cec746c13be6c",
+        "decodedBytes": 1156090544,
+        "decodedSha256": "fc2e6ea3d43e9d99ff541e4baeae74770e499dc99f4ce5ff6e958c38cabc4127",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "b3576789cece48d3b5b1e4ad4e0b8fc5b08ba6c59f488c19f15f8f363d866366"
+            "sha256": "accbbfe771be3d66527313742271cf73896d34297ce2610368dca068600dc760"
           },
           {
-            "offset": 173448418,
+            "offset": 179154523,
             "bytes": 65536,
-            "sha256": "34867b45b38a5d162974f50f4ba12156fea67c14853f2a95ec752313964067f3"
+            "sha256": "497b17764c07cc7b46c4d152d7cf03358c4d7b0d1661b8a6ac8488d40b2701aa"
           },
           {
-            "offset": 346896837,
+            "offset": 358309047,
             "bytes": 65536,
-            "sha256": "999e9abea82159be22ce070a4e2b74726d4eb4eec1b3fa7cd3e87f424f86dd34"
+            "sha256": "14eb370cd30431e124d733adec8c86f922271cb286b2212db17a5cc2026dff95"
           }
         ]
       },
-      "mergedTrace": false
+      "mergedTrace": "embedded"
     }
   },
   "meshPacks": {
