@@ -109,6 +109,8 @@ def main():
             flush();mesh,first,instances=instance_info[c['id']];write_mesh(words.copy(),ix.copy(),mesh,first,instances,c.get('vertexTint',False),c['name']);continue
         if a.keep_static_groups:
             write_mesh(words.copy(),ix.copy(),0,label=c['name']);continue
+        if c.get('displayGroup'):
+            flush();write_mesh(words,ix,0,label=c['name']);continue
         # Large source meshes are scanned in bounded blocks. No spatial grid,
         # clipping, geometry reconstruction or per-tile allocation is involved.
         for start in range(0,len(ix),500000):

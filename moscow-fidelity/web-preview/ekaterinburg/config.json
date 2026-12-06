@@ -1,69 +1,132 @@
 {
   "title": "Ekaterinburg · SSA",
-  "catalog": "assets-ekaterinburg-r4/tileset.json",
+  "catalog": "assets-ekaterinburg-r7/tileset.json",
   "assetDelivery": {
-    "assets-ekaterinburg-r4/tileset.json": {
+    "assets-ekaterinburg-r7/tileset.json": {
       "catalog": {
         "url": "tileset.json.gz",
-        "encoding": "gzip"
-      },
-      "merged": {
-        "url": "merged/model-rt-v1.glb.gz",
         "encoding": "gzip",
-        "bytes": 358374583,
-        "sha256": "1402b56576018271e4c2587eb8bc3d2133faa680f353ead44e4cec746c13be6c",
-        "decodedBytes": 1156090544,
-        "decodedSha256": "fc2e6ea3d43e9d99ff541e4baeae74770e499dc99f4ce5ff6e958c38cabc4127",
+        "bytes": 2560214,
+        "sha256": "1979d0600b7f9e22104931aaee367ff21b587b48dd4d94acf9299e3bdd1cc450",
+        "decodedBytes": 11692946,
+        "decodedSha256": "c19af47f2daf94adb1107e08ca1d5f6d936f1dfdca6e533341b7b1fd827ce658",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "accbbfe771be3d66527313742271cf73896d34297ce2610368dca068600dc760"
+            "sha256": "ddb09d77df5252e4270eb3ff3ea5c01eaa41aafe99522ed9175d738ffe3eb9b9"
           },
           {
-            "offset": 179154523,
+            "offset": 1247339,
             "bytes": 65536,
-            "sha256": "497b17764c07cc7b46c4d152d7cf03358c4d7b0d1661b8a6ac8488d40b2701aa"
+            "sha256": "1b1054fa76c9eccdac197cb442baef4509c430b061b587a66fe843c99582bc6e"
           },
           {
-            "offset": 358309047,
+            "offset": 2494678,
             "bytes": 65536,
-            "sha256": "14eb370cd30431e124d733adec8c86f922271cb286b2212db17a5cc2026dff95"
+            "sha256": "a3fee6eaaea6d98178b23ca85fccd77374fbb9ac273e2eab6e38edec1db4c9f4"
+          }
+        ]
+      },
+      "merged": {
+        "url": "greenwich-site.glb.gz",
+        "encoding": "gzip",
+        "bytes": 357891251,
+        "sha256": "32a01f7e515169d99205f7db4e26cbfdbcc7cbfee602ed4515ac6f9d6ba6655f",
+        "decodedBytes": 1149731200,
+        "decodedSha256": "aa59e60305adec8891f5f9eda0bd0af74b06baac84a4d07252f6d9dc0042a65c",
+        "rangeProofs": [
+          {
+            "offset": 0,
+            "bytes": 65536,
+            "sha256": "3aa472336805c3562516ac5348559b4fd8a52ea488335280a1a73c2956d5cff1"
+          },
+          {
+            "offset": 178912857,
+            "bytes": 65536,
+            "sha256": "b6f6b842a870e956ad2f0177ed608b1bb4ddf5605730f39989055871861db6fb"
+          },
+          {
+            "offset": 357825715,
+            "bytes": 65536,
+            "sha256": "a80231eea7a3927cf5cd840c9d6cc04dee041b1fe5b07ef9d3a27214b973014e"
           }
         ]
       },
       "mergedTrace": "embedded",
       "webglRaster": {
-        "url": "merged/model.glb.gz",
+        "url": "greenwich-site.glb.gz",
         "encoding": "gzip",
-        "bytes": 346962373,
-        "sha256": "511d37bd5bb59b3408829ddc1eebfdd0857edc8a0868fd46aea32f25b64f90ba",
-        "decodedBytes": 1036726288,
-        "decodedSha256": "6353686e3587646973b1b57f0358de3cc341a85ac33b88803ce7a6dc488e62a2",
+        "bytes": 357891251,
+        "sha256": "32a01f7e515169d99205f7db4e26cbfdbcc7cbfee602ed4515ac6f9d6ba6655f",
+        "decodedBytes": 1149731200,
+        "decodedSha256": "aa59e60305adec8891f5f9eda0bd0af74b06baac84a4d07252f6d9dc0042a65c",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "b3576789cece48d3b5b1e4ad4e0b8fc5b08ba6c59f488c19f15f8f363d866366"
+            "sha256": "3aa472336805c3562516ac5348559b4fd8a52ea488335280a1a73c2956d5cff1"
           },
           {
-            "offset": 173448418,
+            "offset": 178912857,
             "bytes": 65536,
-            "sha256": "34867b45b38a5d162974f50f4ba12156fea67c14853f2a95ec752313964067f3"
+            "sha256": "b6f6b842a870e956ad2f0177ed608b1bb4ddf5605730f39989055871861db6fb"
           },
           {
-            "offset": 346896837,
+            "offset": 357825715,
             "bytes": 65536,
-            "sha256": "999e9abea82159be22ce070a4e2b74726d4eb4eec1b3fa7cd3e87f424f86dd34"
+            "sha256": "a80231eea7a3927cf5cd840c9d6cc04dee041b1fe5b07ef9d3a27214b973014e"
           }
         ]
       }
     }
   },
   "meshPacks": {
-    "assets-ekaterinburg-r4/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r4/mesh-pack.json"
+    "assets-ekaterinburg-r7/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r7/mesh-pack.json"
   },
   "inspectionViews": [
+    {
+      "key": "greenwich-site",
+      "label": "Гринвич · отключаемые дома",
+      "camera": {
+        "yaw": -15.57085973,
+        "pitch": 1.28121875,
+        "distance": 354.47866136,
+        "target": [
+          -792.61197166,
+          255.16233,
+          -160.43814451
+        ]
+      }
+    },
+    {
+      "key": "greenwich-quarter",
+      "label": "Гринвич · квартал сверху",
+      "camera": {
+        "yaw": -2.95060973,
+        "pitch": 1.41066046,
+        "distance": 933.3767194221173,
+        "target": [
+          -608.9078699285018,
+          255.16233,
+          -148.40811090136748
+        ]
+      }
+    },
+    {
+      "key": "greenwich",
+      "label": "Гринвич · с Радищева",
+      "camera": {
+        "yaw": -2.06860973,
+        "pitch": -0.04733954,
+        "distance": 29,
+        "target": [
+          -674.09859,
+          258.03833,
+          -206.14013
+        ]
+      }
+    },
     {
       "key": "circus",
       "label": "Цирк и Исеть",
@@ -150,7 +213,7 @@
     }
   ],
   "geography": {
-    "assets-ekaterinburg-r4/tileset.json": {
+    "assets-ekaterinburg-r7/tileset.json": {
       "latitude": 56.828297,
       "longitude": 60.608262,
       "timeZone": "Asia/Yekaterinburg",
@@ -159,16 +222,17 @@
     }
   },
   "surfaceEffects": {
-    "assets-ekaterinburg-r4/tileset.json": "assets-ekaterinburg-r4/surface-effects.json"
+    "assets-ekaterinburg-r7/tileset.json": "assets-ekaterinburg-r7/surface-effects.json"
   },
   "settingsCatalogs": {
-    "assets-ekaterinburg-r4/tileset.json": "assets-ekaterinburg-r3/tileset.json"
+    "assets-ekaterinburg-r7/tileset.json": "assets-ekaterinburg-r3/tileset.json"
   },
   "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/",
   "mobileAssetMirror": "https://nuray-assets-niemandx.storage.yandexcloud.net/",
   "defaultLayout": "merged",
   "overviewElevation": 250.3297576904297,
   "visibilityMetadata": {
-    "assets-ekaterinburg-r4/tileset.json": "visibility.json"
-  }
+    "assets-ekaterinburg-r7/tileset.json": "visibility.json"
+  },
+  "siteBuildingsToggle": true
 }

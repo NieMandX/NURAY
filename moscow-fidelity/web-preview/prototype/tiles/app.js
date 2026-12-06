@@ -1,10 +1,10 @@
-import {installSceneLayers} from './scene-layers.js?v=scene-layers-1';
+import {installSceneLayers} from './scene-layers.js?v=greenwich-site-2';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
-import {MergedGlbRenderer} from './merged-glb-renderer.js?v=embedded-trace-1';
-import {TileRenderer} from './tile-renderer.js?v=ramenki-1';
+import {MergedGlbRenderer} from './merged-glb-renderer.js?v=greenwich-site-2';
+import {TileRenderer} from './tile-renderer.js?v=greenwich-site-2';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=mobile-delivery-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-site-2';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=city-measure-1';
@@ -253,7 +253,7 @@ async function openViewer(){
   $('backend').value=['auto','webgpu','webgl2'].includes(requestedBackend)?requestedBackend:'auto';
   if(mergedMode&&useGL&&!mobileWhole)throw Error('Пробная цельная сцена требует WebGPU. Тайловая версия доступна по ссылке внизу.');
   if(mobileWhole){
-    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=original-raster-1');
+    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=greenwich-site-2');
     renderer=new MobileGlbRenderer(canvas,report,fail);
   }else renderer=mergedMode?new MergedGlbRenderer(canvas,report,fail):useGL?new WebGLTileRenderer(canvas,report,fail):new TileRenderer(canvas,report,fail);
   renderer.state.engine=!useGL&&['trace','cascade'].includes(requestedEngine)?requestedEngine:'raster';
@@ -458,7 +458,7 @@ async function openViewer(){
     if(selected)$('view-name').textContent=button.firstChild.textContent;
   });
   if(approvedCamera)$('view-name').textContent='Сохранённый вид';
-  await updateVisibleTiles(renderer.chooseTiles({full:$('streaming').value==='full'}));await installSceneLayers(renderer,config.settingsCatalogs?.[config.catalog]||config.catalog,applySceneLayers);
+  await updateVisibleTiles(renderer.chooseTiles({full:$('streaming').value==='full'}));await installSceneLayers(renderer,config.settingsCatalogs?.[config.catalog]||config.catalog,applySceneLayers,config.siteBuildingsToggle===true);
   if(params.get('instanceCulling')==='1')(await import('./main-instance-culling.js?v=gs-16')).installInstanceCulling(renderer);
   if(params.get('splats')==='1')await (await import('./gaussian-panel.js?v=gs-16')).installGaussianPanel(renderer,params.has('splatCatalog')?new URL(params.get('splatCatalog'),assetBase):undefined);
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');

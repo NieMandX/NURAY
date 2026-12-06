@@ -1,4 +1,4 @@
-import {WebGLTileRenderer} from './webgl-renderer.js?v=original-raster-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-site-2';
 import {openMergedAsset} from './merged-asset.js?v=large-region-1';
 import {validateVisibility} from './merged-visibility.js?v=scene-layers-1';
 import {sha256} from './merged-trace.js?v=large-region-1';
@@ -36,7 +36,7 @@ export class MobileGlbRenderer extends WebGLTileRenderer {
         !data.stats.instanceMatricesPreserved||asset.length!==spec.decodedBytes)throw Error('Не удалось проверить исходную модель');
       const visibility=await fetch(this.visibilityURL);
       if(!visibility.ok)throw Error('Не найдена карта категорий GLB');
-      this.visibilityMetadata=validateVisibility(await visibility.json(),await sha256(asset.header),data.draws);
+      this.visibilityMetadata=validateVisibility(await visibility.json(),data.embeddedTrace?.sourceHeaderSha256??await sha256(asset.header),data.draws);
       this.merged=true;this.sceneName='moscow';this.state.exposure=.85;
       this.tileset={...data,tileSizeM:data.extentMetres,grid:{columns:1,rows:1},tiles:[],chunks:[]};
       this.city=this.tileset;

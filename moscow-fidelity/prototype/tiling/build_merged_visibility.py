@@ -13,6 +13,7 @@ LIMIT=4_000_000
 
 def category(c):
     name=c['name']
+    if name=='greenwich-site-pavement':return 'siteBuildings'
     if c.get('category')=='vegetation' or name.startswith('nuray-approved-'):return 'vegetation'
     if name=='street-fences':return 'fences'
     if name.startswith('street-lamppost'):return 'lights'
@@ -76,6 +77,8 @@ def build(source,output,merged=None):
     static=[c for c in scene['chunks'] if not c.get('instanced')]
     for c in static:
         data=gzip.decompress((source/'canonical/full'/Path(c['file']).name).read_bytes());words=np.frombuffer(data[:c['vertexBytes']],'<u4').reshape(-1,8);ix=np.frombuffer(data[c['vertexBytes']:],'<u4').reshape(-1,3)
+        if c.get('displayGroup'):
+            flush();pending.append((words,ix,c['displayGroup']));flush();continue
         for start in range(0,len(ix),500000):
             block=ix[start:start+500000];ids,remap=np.unique(block,return_inverse=True);vertices=words[ids].copy()
             if count+len(vertices)>LIMIT:flush()

@@ -26,3 +26,13 @@ test('a mismatched GLB or invalid partial fence mask fails closed',()=>{
  assert.throws(()=>validateVisibility(data,'other',draws),/GLB/);
  for(const ranges of [[[19,2]],[[2,4],[3,2]],[[0,-1]]])assert.throws(()=>validateVisibility({...data,draws:[{...data.draws[0],fenceVertexRanges:ranges}]},'header',draws),/диапазон/);
 });
+
+test('the Greenwich toggle hides only its buildings and retains the pedestrian floor',()=>{
+ const state=normalizeLayers({siteBuildings:false});
+ assert.equal(layerVisible({name:'greenwich-site-buildings'},state),false);
+ assert.equal(layerVisible({layer:'siteBuildings'},state),false);
+ assert.equal(layerVisible({name:'greenwich-site-pavement'},state),false);
+ for(const name of ['land','pedestrian_path','landmark','building','building_foundation','roadbed_flat'])
+   assert.equal(layerVisible({name},state),true);
+ assert.equal(layerVisible({name:'greenwich-site-buildings'},normalizeLayers({})),true);
+});
