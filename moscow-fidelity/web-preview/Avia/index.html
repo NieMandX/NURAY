@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Границы секторов и абсолютные высотные ограничения по приказам об аэродромах Кольцово и Арамиль. Чертежи DWG в МСК-66.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="map.css">
+  <title>Приаэродромные территории Екатеринбурга</title>
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="map.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 42 42" fill="none" width="42" height="42" aria-hidden="true"><path d="M4 10 15 5l12 5 11-5v27l-11 5-12-5-11 5zM15 5v27M27 10v27" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1 id="map-title">Кольцово</h1><p id="map-subtitle">Четвёртая подзона</p></div>
+    </div>
+    <a class="download" id="download" href="dwg/koltsovo-zone4-labels.dwg" download>Скачать DWG</a>
+  </header>
+  <nav class="toolbar" aria-label="Управление картой">
+    <div class="tools">
+      <div class="variant-switch" role="group" aria-label="Аэродром">
+        <a class="variant" data-variant="koltsovo" href="?map=koltsovo" aria-current="page">Кольцово</a>
+        <a class="variant" data-variant="aramil" href="?map=aramil">Арамиль</a>
+      </div>
+      <button class="tool" id="all" type="button" disabled>Вся зона</button>
+      <button class="tool" id="labels" type="button" aria-pressed="true" disabled>Подписи</button>
+    </div>
+    <span class="crs">МСК‑66 · зона 1</span>
+  </nav>
+  <main class="workspace">
+    <div class="map-box">
+      <div class="map" id="map" aria-label="Карта секторов Кольцово"></div>
+      <p class="load-status" id="load-status" role="status">Загрузка карты…</p>
+      <noscript><p class="load-status">Для работы карты включите JavaScript.</p></noscript>
+    </div>
+    <aside class="panel" aria-labelledby="sectors-title">
+      <div class="panel-title">
+        <div class="panel-heading"><h2 id="sectors-title">Секторы</h2><span class="count" id="count" aria-label="Число секторов"></span></div>
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25" stroke="currentColor" stroke-width="1.9"/><path d="m15.2 15.2 4.3 4.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <span class="screen-reader">Номер сектора</span><input id="search" type="search" autocomplete="off" placeholder="Номер сектора" disabled>
+        </label>
+        <div class="legend" id="legend" hidden><span id="low-height"></span><span class="ramp"></span><span id="high-height"></span></div>
+      </div>
+      <section id="details" class="details" aria-live="polite" hidden>
+        <button id="clear" class="icon-button" type="button" aria-label="Снять выделение">×</button>
+        <h3 id="sector-title"></h3><div id="sector-height" class="sector-height"></div><p id="sector-note" class="note" hidden></p>
+      </section>
+      <ul class="sectors" id="sectors" aria-label="Список секторов"></ul>
+      <p class="empty" id="empty" hidden>Сектор с таким номером не найден.</p>
+      <footer class="panel-footer"><button type="button" id="about" class="link-button">О карте и данных</button><span id="source-label"></span></footer>
+    </aside>
+  </main>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <form method="dialog"><button aria-label="Закрыть" class="icon-button" type="submit">×</button></form>
+    <h2 id="about-title">О карте</h2>
+    <p id="about-source"></p>
+    <p>Подписи передают абсолютные отметки и диапазоны из таблиц. Цвет диапазона определяется по его середине. Для веб-карты координаты преобразованы из МСК-66 (зона 1) в WGS 84 по <a href="https://terraingis.ru/msk-66.html" target="_blank" rel="noopener">опубликованным параметрам</a>.</p>
+    <p>В DWG единицы измерения — метры. CAD X — это Y таблицы (восток), CAD Y — X таблицы (север).</p>
+    <p id="about-notes" hidden></p>
+    <p>Картографическая подложка содержит данные OpenStreetMap по лицензии <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>. <a href="data/basemap.json" download>Данные подложки</a>.</p>
+  </dialog>
+</body>
+</html>
