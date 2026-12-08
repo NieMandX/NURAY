@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17201b">
+  <title>Северный намыв · NURAY</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./viewer.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="NURAY — городские сцены">NURAY</a>
+    <span class="division"></span><span class="section-name">Городские сцены</span>
+    <a class="back" href="../prototype/tiles/">К карте <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="stage" aria-label="Просмотр участка">
+      <canvas id="scene" tabindex="0" aria-label="Трёхмерная сцена. Стрелки вращают камеру, плюс и минус приближают и отдаляют, Home возвращает общий вид."></canvas>
+      <video id="film" controls playsinline preload="none" hidden aria-label="Одинаковый облёт двух моделей рядом"></video>
+      <div id="overlay" class="overlay" aria-live="polite">
+        <div><p id="load-text">Подготовка просмотра…</p><progress id="progress" aria-label="Загрузка модели"></progress>
+        <button id="fallback" hidden>Открыть видео</button></div>
+      </div>
+      <div id="tools" class="tools" aria-label="Камера">
+        <button id="zoom-in" title="Приблизить" aria-label="Приблизить">+</button>
+        <button id="zoom-out" title="Отдалить" aria-label="Отдалить">−</button>
+        <button id="reset" title="Вернуть общий вид" aria-label="Вернуть общий вид">⌂</button>
+      </div>
+    </section>
+    <aside>
+      <h1>Северный намыв</h1>
+      <p class="subtitle">Две модели одного участка, собранные по 28 рендерам 6000 × 4500.</p>
+      <div class="modes" role="group" aria-label="Режим просмотра">
+        <button id="mode-3d" aria-pressed="true">3D-модель</button><button id="mode-film" aria-pressed="false">Сравнить в видео</button>
+      </div>
+      <div id="settings">
+        <fieldset><legend>Модель</legend>
+          <div class="models">
+            <button data-model="cpu" aria-pressed="true"><span>Собственная сборка</span><i aria-hidden="true"></i></button>
+            <button data-model="trained" aria-pressed="false"><span>Nerfstudio Splatfacto</span><i aria-hidden="true"></i></button>
+          </div>
+        </fieldset>
+        <fieldset class="detail"><legend>Детализация</legend>
+          <select id="quality" aria-label="Детализация модели"><option value="preview">Облегчённая модель</option><option value="full">Полная модель</option></select>
+          <p id="model-info" class="muted" aria-live="polite"></p>
+          <a id="model-file" class="file-link" download>Файл выбранной модели ↗</a>
+        </fieldset>
+        <fieldset><legend>Облёт участка</legend>
+          <div class="timeline">
+            <button id="play" aria-label="Воспроизвести облёт" title="Воспроизвести облёт">▶</button>
+            <input id="time" type="range" min="0" max="251" value="0" aria-label="Положение на траектории">
+            <output id="timestamp" for="time">0:00</output>
+          </div>
+        </fieldset>
+        <details><summary>Управление камерой</summary><p>Потяните, чтобы повернуть модель. Колесо или щипок меняют масштаб. Shift с перетаскиванием, правая кнопка мыши или два пальца перемещают камеру.</p></details>
+      </div>
+      <p id="film-note" class="film-note" hidden>Слева — собственная сборка, справа — Nerfstudio Splatfacto. Камера и время совпадают.</p>
+    </aside>
+  </main>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
