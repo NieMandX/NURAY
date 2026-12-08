@@ -1,7 +1,8 @@
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), film = $("film");
 let pc, app, cam, config, tour, assetBase, active, controller;
-let generation = 0, queue = Promise.resolve(), mode = "3d", model = "cpu", quality = "preview";
+let generation = 0, queue = Promise.resolve(), mode = "3d", model = "trained", quality = "full";
+let automaticQuality = true;
 let camera = null, playhead = 0, playing = false, previousTime = 0, refreshedUntil = 0;
 const points = new Map(), worldUp = [0, 0, 1];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -128,10 +129,13 @@ async function loadModel(ticket,signal) {
     if(!current())return;
     app.graphicsDevice.resizeCanvas(canvas.clientWidth||1,canvas.clientHeight||1);
     applyCamera();
-    const {name,url}=assetSelection();
     if(quality==="full" && config.models[model].fullCount>=10000000 && ((navigator.deviceMemory && navigator.deviceMemory<=4) || app.graphicsDevice.maxTextureSize<4096)) {
-      throw Error("Для полной версии этой модели недостаточно памяти устройства. Выберите облегчённую модель или видео.");
+      if (!automaticQuality) throw Error("Для полной версии этой модели недостаточно памяти устройства. Выберите облегчённую модель или видео.");
+      quality = "preview";
+      $("quality").value = quality;
+      updateButtons();
     }
+    const {name,url}=assetSelection();
     const response=await fetch(url,{signal,mode:"cors",credentials:"omit"});
     if(!response.ok)throw Error(`Не удалось получить модель (HTTP ${response.status}).`);
     if(!current()){await response.body?.cancel();return;}
@@ -155,7 +159,7 @@ async function loadModel(ticket,signal) {
     const count=asset.resource?.numSplats || asset.resource?.gsplatData?.numSplats;
     if(!count)throw Error("В загруженном файле не найдены гауссианы.");
     fresh.entity=new pc.Entity(config.models[model].name);
-    // Both exported PLYs already use the camera manifest's Z-up metric world.
+    // Both models use the same local coordinates as the camera trajectory.
     fresh.entity.addComponent("gsplat",{asset,unified:false});
     app.root.addChild(fresh.entity);
     // At an aerial scale most water and facade splats project below two pixels.
@@ -199,7 +203,7 @@ document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{
   if(!config || (model===b.dataset.model && canvas.dataset.state!=="error"))return;
   model=b.dataset.model;changeView();
 });
-$("quality").onchange=e=>{quality=e.target.value;if(config)changeView();};
+$("quality").onchange=e=>{automaticQuality=false;quality=e.target.value;if(config)changeView();};
 $("reset").onclick=referencePose;$("zoom-in").onclick=()=>navigate(0,0,.8);$("zoom-out").onclick=()=>navigate(0,0,1.25);
 $("play").onclick=()=>{if(!tour)return;if(!playing && playhead>=tour.frames.length-1)setTour(0);setPlaying(!playing);};
 $("time").oninput=e=>{setPlaying(false);setTour(Number(e.target.value));};
@@ -227,8 +231,12 @@ canvas.addEventListener("keydown",e=>{
 try {
   config=await json("./viewer.json");
   const requested = new URLSearchParams(location.search);
-  if(requested.get("model")==="trained")model="trained";
-  if(requested.get("quality")==="full")quality="full";
+  if (requested.get("model") === "cpu") model = "cpu";
+  const detail = requested.get("quality");
+  if (detail === "preview" || detail === "full") {
+    quality = detail;
+    automaticQuality = false;
+  }
   $("quality").value=quality;
   assetBase=new URL(local?config.localAssetBase:config.assetBase,location.href);
   tour=await json(config.trajectory);
