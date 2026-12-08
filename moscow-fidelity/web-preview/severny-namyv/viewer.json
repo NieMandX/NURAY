@@ -1,0 +1,10 @@
+{
+  "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-severny-namyv-20261208-r1/",
+  "localAssetBase": "/web-assets/",
+  "trajectory": "./trajectory.json",
+  "video": "comparison.mp4",
+  "models": {
+    "cpu": {"name": "Собственная сборка", "preview": "original-preview.compressed.ply", "full": "original.compressed.ply"},
+    "trained": {"name": "Nerfstudio Splatfacto", "preview": "splatfacto-preview.compressed.ply", "full": "splatfacto.compressed.ply"}
+  }
+}
