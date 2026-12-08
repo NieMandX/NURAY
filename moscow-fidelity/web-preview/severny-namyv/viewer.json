@@ -5,6 +5,6 @@
   "video": "comparison-10m.mp4",
   "models": {
     "cpu": {"name": "Собственная сборка", "preview": "original-preview.compressed.ply", "full": "original.compressed.ply", "fullCount": 15432194},
-    "trained": {"name": "Nerfstudio Splatfacto", "preview": "splatfacto-10m-preview.compressed.ply", "full": "splatfacto-10m.compressed.ply", "fullCount": 10000000}
+    "trained": {"name": "Nerfstudio Splatfacto", "preview": "splatfacto-10m-preview.compressed.ply", "full": "splatfacto-10m-v2.sog", "fullCount": 10000000}
   }
 }

@@ -36,12 +36,12 @@
       <div id="settings">
         <fieldset><legend>Модель</legend>
           <div class="models">
-            <button data-model="cpu" aria-pressed="true"><span>Собственная сборка</span><i aria-hidden="true"></i></button>
-            <button data-model="trained" aria-pressed="false"><span>Nerfstudio Splatfacto</span><i aria-hidden="true"></i></button>
+            <button data-model="cpu" aria-pressed="false"><span>Собственная сборка</span><i aria-hidden="true"></i></button>
+            <button data-model="trained" aria-pressed="true"><span>Nerfstudio · 10 млн</span><i aria-hidden="true"></i></button>
           </div>
         </fieldset>
         <fieldset class="detail"><legend>Детализация</legend>
-          <select id="quality" aria-label="Детализация модели"><option value="preview">Облегчённая модель</option><option value="full">Полная модель</option></select>
+          <select id="quality" aria-label="Детализация модели"><option value="preview">Облегчённая модель</option><option value="full" selected>Полная модель</option></select>
           <p id="model-info" class="muted" aria-live="polite"></p>
           <a id="model-file" class="file-link" download>Файл выбранной модели ↗</a>
         </fieldset>
