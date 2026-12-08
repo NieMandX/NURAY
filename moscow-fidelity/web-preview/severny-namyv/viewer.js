@@ -129,7 +129,7 @@ async function loadModel(ticket,signal) {
     app.graphicsDevice.resizeCanvas(canvas.clientWidth||1,canvas.clientHeight||1);
     applyCamera();
     const {name,url}=assetSelection();
-    if(quality==="full" && model==="cpu" && ((navigator.deviceMemory && navigator.deviceMemory<=4) || app.graphicsDevice.maxTextureSize<4096)) {
+    if(quality==="full" && config.models[model].fullCount>=10000000 && ((navigator.deviceMemory && navigator.deviceMemory<=4) || app.graphicsDevice.maxTextureSize<4096)) {
       throw Error("Для полной версии этой модели недостаточно памяти устройства. Выберите облегчённую модель или видео.");
     }
     const response=await fetch(url,{signal,mode:"cors",credentials:"omit"});
@@ -163,7 +163,11 @@ async function loadModel(ticket,signal) {
     fresh.entity.gsplat.instance.material.setParameter("minPixelSize",0);
     fresh.entity.gsplat.instance.sorter?.on("updated",()=>redraw(.14));
     active=fresh;fresh=null;redraw(3);message("");
-    $("model-info").textContent=`${new Intl.NumberFormat("ru").format(count)} гауссиан`;
+    const formatCount = value => new Intl.NumberFormat("ru").format(value);
+    const fullCount = config.models[model].fullCount;
+    $("model-info").textContent = quality==="preview" && fullCount
+      ? `${formatCount(count)} из ${formatCount(fullCount)} гауссиан`
+      : `${formatCount(count)} гауссиан`;
     canvas.dataset.state="ready";canvas.dataset.model=model;canvas.dataset.quality=quality;
     canvas.dispatchEvent(new CustomEvent("splatready",{detail:{model,quality,count}}));
   } catch(error) {
@@ -222,6 +226,10 @@ canvas.addEventListener("keydown",e=>{
 });
 try {
   config=await json("./viewer.json");
+  const requested = new URLSearchParams(location.search);
+  if(requested.get("model")==="trained")model="trained";
+  if(requested.get("quality")==="full")quality="full";
+  $("quality").value=quality;
   assetBase=new URL(local?config.localAssetBase:config.assetBase,location.href);
   tour=await json(config.trajectory);
   $("time").max=String(tour.frames.length-1);
