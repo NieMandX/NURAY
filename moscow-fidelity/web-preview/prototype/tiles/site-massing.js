@@ -1,3 +1,4 @@
+import {projectAxes, readPlacements, validOffset} from './massing-placement.js?v=2';
 import {buildMeshBvh, identityTransform, transformBounds} from '../../src/district/bvh.js?v=moscow-defaults-1';
 import {openAsset} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 import {sha256} from './merged-trace.js?v=large-region-1';
@@ -32,18 +33,30 @@ async function readModel(spec, index, site, base) {
     ...spec, ...mesh, id: 1000000 + index, name: 'Проект ' + spec.label,
     vertexBytes, indexBytes, nodeBytes: mesh.nodes.byteLength, instanced: true,
     instanceCount: 1, matrix: identityTransform(), massingKey: spec.key,
+    axes: projectAxes(spec.axisDegrees ?? 0, site.grade),
     storageKey: 'nuray-placement:' + spec.url,
   };
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(model.storageKey)); } catch {}
-  const valid = Array.isArray(saved) && saved.length === 2 && saved.every(x => Number.isFinite(x) && Math.abs(x) <= 30);
-  place(model, site, ...(valid ? saved : [0, 0]));
   return model;
 }
 
 export async function loadMassing(site, base) {
-  const models = await Promise.all(site.models.map((spec, i) => readModel(spec, i, site, base)));
-  return new SiteMassing(site, models);
+  const [models, shared] = await Promise.all([
+    Promise.all(site.models.map((spec, i) => readModel(spec, i, site, base))),
+    readPlacements(site.positionsURL, site.models),
+  ]);
+  for (const model of models) {
+    let saved = shared?.[model.key];
+    // Preserve pre-upgrade local edits until the first shared move of this
+    // proposal. An explicit shared reset [0,0] takes priority over all caches.
+    try {
+      if (saved == null) saved = JSON.parse(localStorage.getItem(model.storageKey));
+      else localStorage.setItem(model.storageKey, JSON.stringify(saved));
+    } catch {}
+    place(model, site, ...(validOffset(saved) ? saved : [0, 0]));
+  }
+  const massing = new SiteMassing(site, models);
+  massing.unavailable = Boolean(site.positionsURL && !shared);
+  return massing;
 }
 
 class SiteMassing {

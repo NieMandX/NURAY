@@ -281,7 +281,8 @@
             178.55,
             51.89117246699999
           ]
-        }
+        },
+        "axisDegrees": -10.088794
       },
       {
         "key": "b21",
@@ -304,8 +305,34 @@
             178.55,
             55.045841397000004
           ]
-        }
+        },
+        "axisDegrees": -10.088794
+      },
+      {
+        "key": "b22",
+        "label": "В2.2",
+        "url": "ekb-greenwich-b22-18221aaa3b18.bin",
+        "encoding": "gzip",
+        "bytes": 16874,
+        "decodedBytes": 104304,
+        "decodedSha256": "18221aaa3b18ad1a62238cae70f28b566e48cc51440211b3b1af5fe1389cd9eb",
+        "vertexCount": 2736,
+        "triangles": 1396,
+        "bounds": {
+          "min": [
+            -73.4717555100001,
+            -0.13940983607324126,
+            -54.78297267099998
+          ],
+          "max": [
+            74.84733284000004,
+            178.55,
+            55.045841397000004
+          ]
+        },
+        "axisDegrees": -10.088794
       }
-    ]
+    ],
+    "positionsURL": "https://functions.yandexcloud.net/d4e3st5bntfc88dtd6cr"
   }
 }

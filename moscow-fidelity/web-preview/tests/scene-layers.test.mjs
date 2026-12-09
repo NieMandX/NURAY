@@ -38,15 +38,58 @@ test('the Greenwich toggle hides only its buildings and retains the pedestrian f
 });
 
 test('Greenwich proposals exclude existing houses and one another in all rendering passes',()=>{
-  const models=[{layer:'siteBuildings'},{massingKey:'b2'},{massingKey:'b21'}];
+  const models=[{layer:'siteBuildings'},{massingKey:'b2'},{massingKey:'b21'},{massingKey:'b22'}];
   for(const [state,index] of [
     [{siteBuildings:true,massing:'b2'},0],
     [{siteBuildings:false,massing:'b2'},1],
     [{siteBuildings:false,massing:'b21'},2],
+    [{siteBuildings:false,massing:'b22'},3],
     [{siteBuildings:false},-1],
   ]){
     const layers=normalizeLayers(state);
     assert.deepEqual(models.filter(m=>layerVisible(m,layers)),index<0?[]:[models[index]]);
     assert.equal(layerVisible({name:'land'},layers),true);
   }
+});
+
+import {projectAxes, translated, placementWriter, readPlacements, validOffset} from '../prototype/tiles/massing-placement.js';
+
+test('Greenwich pivot follows the facades in plan and stays on grade at drag limits', () => {
+  const grade = [-.00148743585, .0001937385];
+  const {x,z} = projectAxes(-10.088794, grade);
+  assert(Math.abs(x[0]*z[0] + x[2]*z[2]) < 1e-12);
+  for (const dir of [x,z]) {
+    assert.equal(dir[1], grade[0]*dir[0]+grade[1]*dir[2]);
+    for (const d of [-100, 100]) {
+      const [dx,dz] = translated([0,0], d*dir[0], d*dir[2], false);
+      assert(Math.abs(dx*dir[2]-dz*dir[0]) < 1e-10);
+      assert.equal(Math.max(Math.abs(dx),Math.abs(dz)),30);
+    }
+  }
+  assert.deepEqual(translated([25,2], 12, 4, true),[30,6]);
+  for (const v of [[0,31],[-30.1,2],['0',1],[null,0],[NaN,0],[],null]) assert(!validOffset(v));
+});
+
+test('the most recent placement wins per model, and a reset is shared', async t => {
+  const url = 'https://test.invalid/', states = {}, calls = [], notices = [];
+  let release;
+  const wait = new Promise(resolve => { release = resolve; });
+  t.mock.method(globalThis, 'fetch', async (endpoint, opts) => {
+    assert.equal(endpoint, url);
+    if (opts.method === 'POST') {
+      const {key, offset} = JSON.parse(opts.body);
+      calls.push([key, offset]);
+      if (calls.length === 1) await wait;
+      states[key] = offset;
+    }
+    return Response.json(states);
+  });
+  const save = placementWriter(url, (key,state) => notices.push([key,state]));
+  const move = (key,offset) => save({key,label:key,offset});
+  move('b22',[2,3]); move('b22',[1,6]); move('b21',[4,5]); move('b22',[0,0]);
+  release();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, [['b22',[2,3]],['b21',[4,5]],['b22',[0,0]]]);
+  assert.deepEqual(await readPlacements(url,[{key:'b22'},{key:'b21'}]),{b22:[0,0],b21:[4,5]});
+  assert.equal(notices.filter(([,state]) => state==='saved').length,2);
 });

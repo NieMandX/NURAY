@@ -1,8 +1,8 @@
+import {placementWriter, translated} from './massing-placement.js?v=2';
 import {cross} from '../../src/district/math.js';
 
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const sub = (a, b) => a.map((v, i) => v - b[i]);
-const axes = {x: [1, 0, 0], z: [0, 0, 1]};
 
 // Intersect only the small project mesh. A city depth query then rejects
 // proposals hidden behind another building, including in the trace view.
@@ -30,8 +30,8 @@ function createPivot(canvas) {
   pivot.className = 'massing-pivot';
   pivot.hidden = true;
   pivot.innerHTML = `
-    <button data-axis="x" aria-label="Сдвинуть по оси X"><i></i></button>
-    <button data-axis="z" aria-label="Сдвинуть по оси Z"><i></i></button>
+    <button data-axis="x" aria-label="Вдоль фасада"><i></i></button>
+    <button data-axis="z" aria-label="Поперёк фасада"><i></i></button>
     <button data-axis="plane" aria-label="Переместить комплекс" title="Перетащите по участку"></button>
     <button data-reset aria-label="Вернуть исходное положение" title="Вернуть исходное положение">↺</button>`;
   canvas.after(pivot);
@@ -48,7 +48,39 @@ export function installMassingTools(renderer, geometry) {
   };
   let selection, drag, down, request = 0;
 
+  const status = document.createElement('button');
+  status.className = 'massing-status';
+  status.type = 'button';
+  status.setAttribute('aria-live', 'polite');
+  status.hidden = true;
+  canvas.after(status);
+  let timer;
+  function report(label, state) {
+    clearTimeout(timer);
+    status.dataset.state = state;
+    status.hidden = false;
+    status.disabled = state !== 'failed';
+    status.textContent = ({
+      saving: label + ' · Сохраняю…',
+      saved: label + ' · Положение сохранено',
+      failed: label + ' · Не удалось сохранить на сайте. Повторить',
+      offline: 'Общие координаты недоступны. Показаны локальные положения',
+    })[state];
+    status.onclick = state === 'failed' ? () => save(massing.models.find(m => m.label === label)) : null;
+    if (state === 'saved' || state === 'offline') timer = setTimeout(() => { status.hidden = true; }, state === 'saved' ? 2000 : 6000);
+  }
+  const save = placementWriter(massing.site.positionsURL, report);
+  if (massing.unavailable) report('', 'offline');
+
+  function finish(cancel = false) {
+    if (!drag) return;
+    const {model, offset} = drag;
+    drag = null;
+    if (cancel) massing.move(renderer, model, ...offset);
+    else if (model.offset.some((v,i) => v !== offset[i])) save(model);
+  }
   function clear() {
+    finish();
     request++;
     selection = drag = down = null;
     pivot.hidden = true;
@@ -63,7 +95,7 @@ export function installMassingTools(renderer, geometry) {
     if (pivot.hidden) return;
     selection.point = point;
     pivot.style.transform = 'translate(' + pos[0] + 'px,' + pos[1] + 'px)';
-    for (const [axis, dir] of Object.entries(axes)) {
+    for (const [axis, dir] of Object.entries(model.axes)) {
       const end = geometry.project(point.map((x, i) => x + dir[i]));
       const button = pivot.querySelector('[data-axis=' + axis + ']');
       button.hidden = !end || Math.hypot(...sub(end, pos)) < .01;
@@ -73,7 +105,7 @@ export function installMassingTools(renderer, geometry) {
   }
 
   document.addEventListener('pointerdown', event => {
-    if (pivot.contains(event.target)) return;
+    if (pivot.contains(event.target) || status.contains(event.target)) return;
     if (event.target !== canvas || canvas.classList.contains('measure-active')) return clear();
     request++;
     down = event.button === 0 && event.isPrimary && active() ? cursor(event) : null;
@@ -89,23 +121,27 @@ export function installMassingTools(renderer, geometry) {
     const id = request, revision = renderer.revision;
     const point = intersect(model, geometry.rayAt(...xy));
     if (!point) return;
-    const hit = await geometry.pick(...xy).catch(() => null);
-    if (id !== request || revision !== renderer.revision || model !== active() || (hit && geometry.depth(hit.point) + .5 < geometry.depth(point))) return;
+    // A fast click after a variant switch may still see the previous depth buffer.
+    const occluded = hit => hit && geometry.depth(hit.point) + .5 < geometry.depth(point);
+    let hit = await geometry.pick(...xy).catch(() => null);
+    if (occluded(hit)) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (id !== request || revision !== renderer.revision || model !== active()) return;
+      hit = await geometry.pick(...xy).catch(() => hit);
+    }
+    if (id !== request || revision !== renderer.revision || model !== active() || occluded(hit)) return;
     selection = {model, local: point.map((v, i) => v - model.matrix[i*4 + 3])};
     update();
   }, options);
 
   function projectDrag(point, axis, xy) {
-    if (axis !== 'plane') return geometry.constrain({point, normal: axes[axis]}, ...xy, 'axis');
+    if (axis !== 'plane') return geometry.constrain({point, normal: selection.model.axes[axis]}, ...xy, 'axis');
     const {eye, direction} = geometry.rayAt(...xy);
     const [sx, sz] = massing.site.grade, normal = [-sx, 1, -sz];
     const denom = dot(normal, direction);
     if (Math.abs(denom) < .02) return null;
     const distance = dot(normal, sub(point, eye)) / denom;
     return distance > 0 ? eye.map((v, i) => v + distance * direction[i]) : null;
-  }
-  function save(model) {
-    try { localStorage.setItem(model.storageKey, JSON.stringify(model.offset)); } catch {}
   }
   pivot.addEventListener('pointerdown', event => {
     const axis = event.target.closest('[data-axis]')?.dataset.axis;
@@ -121,15 +157,15 @@ export function installMassingTools(renderer, geometry) {
     const {point, axis, start, model, offset} = drag;
     const current = projectDrag(point, axis, cursor(event));
     if (!current) return;
-    const clamp = value => Math.max(-30, Math.min(30, value));
-    massing.move(renderer, model, clamp(offset[0]+current[0]-start[0]), clamp(offset[1]+current[2]-start[2]));
+    const delta = translated(offset, current[0]-start[0], current[2]-start[2], axis === 'plane');
+    massing.move(renderer, model, ...delta);
     update();
   }, options);
+  pivot.addEventListener('pointercancel', event => {
+    if (drag?.id === event.pointerId) { finish(true); update(); }
+  }, options);
   pivot.addEventListener('lostpointercapture', event => {
-    if (drag?.id === event.pointerId) {
-      save(drag.model);
-      drag = null;
-    }
+    if (drag?.id === event.pointerId) finish();
   }, options);
   pivot.querySelector('[data-reset]').onclick = () => {
     massing.move(renderer, selection.model, 0, 0);
@@ -138,9 +174,9 @@ export function installMassingTools(renderer, geometry) {
   };
   document.querySelector('.viewer-actions').addEventListener('click', clear, options);
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') clear();
+    if (event.key === 'Escape') { finish(true); clear(); }
   }, options);
   const observer = new ResizeObserver(update);
   observer.observe(canvas);
-  return {update, dispose() { abort.abort(); observer.disconnect(); pivot.remove(); }};
+  return {update, dispose() { finish(); clearTimeout(timer); status.remove(); abort.abort(); observer.disconnect(); pivot.remove(); }};
 }

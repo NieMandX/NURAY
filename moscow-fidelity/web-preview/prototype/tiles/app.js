@@ -298,7 +298,7 @@ async function openViewer(){
   if(mobileWhole && config.mobileAssetMirror)renderer.mobileMirrorURL=new URL(renderer.assetDelivery.webglRaster.url,new URL(config.catalog,config.mobileAssetMirror));
   if(config.massing){
     try{
-      const {loadMassing}=await import('./site-massing.js?v=1');
+      const {loadMassing}=await import('./site-massing.js?v=2');
       renderer.massing=await loadMassing(config.massing,assetBase);
     }catch(error){
       console.error(error);
@@ -476,7 +476,7 @@ async function openViewer(){
   const geometry=createMeasurementGeometry(()=>renderer);
   measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry});
   if(renderer.massing){
-    const {installMassingTools}=await import('./massing-tools.js?v=1');
+    const {installMassingTools}=await import('./massing-tools.js?v=2');
     massingTools=installMassingTools(renderer,geometry);
   }
   distanceButton.disabled=false;areaButton.disabled=false;
