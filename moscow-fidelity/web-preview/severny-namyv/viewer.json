@@ -3,8 +3,9 @@
   "localAssetBase": "/web-assets/",
   "trajectory": "./trajectory.json",
   "video": "comparison-10m.mp4",
+  "archVideo": "arch-750k-comparison-v3.mp4",
   "models": {
     "cpu": {"name": "Собственная сборка", "preview": "original-preview.compressed.ply", "full": "original.compressed.ply", "fullCount": 15432194},
-    "trained": {"name": "Nerfstudio Splatfacto", "preview": "splatfacto-10m-preview.compressed.ply", "full": "splatfacto-10m-v2.sog", "fullCount": 10000000}
+    "trained": {"name": "Nerfstudio Splatfacto", "preview": "splatfacto-10m-arch-750k-v3-preview.compressed.ply", "full": "splatfacto-10m-arch-750k-v3.sog", "fullCount": 10000000}
   }
 }

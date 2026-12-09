@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#17201b">
   <title>Северный намыв · NURAY</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./viewer.css">
+  <link rel="stylesheet" href="./viewer.css?v=arch750-1">
 </head>
 <body>
   <header>
@@ -25,11 +25,12 @@
         <button id="zoom-in" title="Приблизить" aria-label="Приблизить">+</button>
         <button id="zoom-out" title="Отдалить" aria-label="Отдалить">−</button>
         <button id="reset" title="Вернуть общий вид" aria-label="Вернуть общий вид">⌂</button>
+        <button id="focus-arch" type="button" aria-label="Показать дом с аркой">К арке</button>
       </div>
     </section>
     <aside>
       <h1>Северный намыв</h1>
-      <p class="subtitle">Две модели одного участка, собранные по 28 рендерам 6000 × 4500.</p>
+      <p class="subtitle">В полной модели Nerfstudio на дом с аркой приходится 750 тысяч гауссиан из 10 миллионов.</p>
       <div class="modes" role="group" aria-label="Режим просмотра">
         <button id="mode-3d" aria-pressed="true">3D-модель</button><button id="mode-film" aria-pressed="false">Сравнить в видео</button>
       </div>
@@ -54,9 +55,16 @@
         </fieldset>
         <details><summary>Управление камерой</summary><p>Потяните, чтобы повернуть модель. Колесо или щипок меняют масштаб. Shift с перетаскиванием, правая кнопка мыши или два пальца перемещают камеру.</p></details>
       </div>
-      <p id="film-note" class="film-note" hidden>Слева — собственная сборка, справа — Nerfstudio Splatfacto. Камера и время совпадают.</p>
+      <div id="film-note" class="film-note" hidden>
+        <label for="film-choice">Сравнение</label>
+        <select id="film-choice">
+          <option value="arch">Дом с аркой · до и после</option>
+          <option value="site">Весь участок · две модели</option>
+        </select>
+        <p id="film-caption"></p>
+      </div>
     </aside>
   </main>
-  <script type="module" src="./viewer.js"></script>
+  <script type="module" src="./viewer.js?v=arch750-1"></script>
 </body>
 </html>
