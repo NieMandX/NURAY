@@ -105,7 +105,7 @@ export class DistrictRenderer {
     await this.device.queue.onSubmittedWorkDone();this.tracer.cache.invalidate();this.tracer.bind();this.changing=false;this.publish(true);
   }
   setInstances(data){
-    this.instanceBuffer?.destroy();this.instanceBuffer=this.device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.STORAGE,mappedAtCreation:true});
+    this.instanceBuffer?.destroy();this.instanceBuffer=this.device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST,mappedAtCreation:true});
     new Uint8Array(this.instanceBuffer.getMappedRange()).set(new Uint8Array(data));this.instanceBuffer.unmap();
     this.shadowGroups=this.shadowFrames.map(buffer=>this.device.createBindGroup({layout:this.shadowPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}},{binding:8,resource:{buffer:this.instanceBuffer}}]}));
     if(this.textures)this.bindRaster();

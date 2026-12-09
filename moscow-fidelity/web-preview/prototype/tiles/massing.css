@@ -1,0 +1,100 @@
+.viewer-actions button[data-variant] {
+  width: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.massing-error { color: #ffcab9; font-size: 12px; }
+.massing-pivot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px #102334b3);
+}
+.massing-pivot button {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+.massing-pivot [data-axis=x], .massing-pivot [data-axis=z] {
+  top: -12px;
+  left: 0;
+  width: 69px;
+  height: 24px;
+  transform-origin: 0 50%;
+  color: #ff614d;
+}
+.massing-pivot [data-axis=z] { color: #28c6ff; }
+.massing-pivot i {
+  display: block;
+  width: 58px;
+  height: 4px;
+  background: currentColor;
+  pointer-events: none;
+}
+.massing-pivot i::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 5px;
+  border: 7px solid transparent;
+  border-right: 0;
+  border-left: 14px solid currentColor;
+}
+.massing-pivot [data-axis=plane], .massing-pivot [data-reset] {
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #192b3a;
+}
+.massing-pivot [data-axis=plane]::before {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: white;
+}
+.massing-pivot [data-reset] {
+  left: -13px;
+  top: 74px;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.massing-pivot button:hover { filter: brightness(1.2); }
+.massing-pivot [data-axis]:active { cursor: grabbing; }
+@media (max-width: 890px) {
+  .viewer-header .viewer-actions { gap: 4px; }
+  .viewer-actions button[data-variant] { width: 31px; font-size: 11px; }
+}
+@media (min-width: 601px) and (max-width: 790px) {
+  .viewer-header-centered .viewer-identity #region-title {
+    position: static;
+    transform: none;
+    max-width: none;
+    font-size: 16px;
+  }
+}
+@media (max-width: 400px) {
+  .viewer-header .viewer-actions { gap: 2px; }
+  .viewer-actions button, .viewer-actions #fullscreen-toggle { width: 27px; }
+  .viewer-identity h1 { font-size: 16px; }
+}
+@media (max-width: 350px) {
+  .viewer-header { padding: 0 4px; }
+  .viewer-header .viewer-actions { gap: 1px; }
+  .viewer-actions button, .viewer-actions #fullscreen-toggle { width: 24px; }
+}

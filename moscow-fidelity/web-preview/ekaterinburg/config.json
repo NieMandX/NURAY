@@ -86,6 +86,20 @@
   },
   "inspectionViews": [
     {
+      "key": "massing",
+      "label": "Гринвич · проект",
+      "camera": {
+        "yaw": 0.57,
+        "pitch": 0.55,
+        "distance": 395,
+        "target": [
+          -794.5,
+          324.26999895409574,
+          -152
+        ]
+      }
+    },
+    {
       "key": "greenwich-site",
       "label": "Гринвич · отключаемые дома",
       "camera": {
@@ -234,5 +248,64 @@
   "visibilityMetadata": {
     "assets-ekaterinburg-r7/tileset.json": "visibility.json"
   },
-  "siteBuildingsToggle": true
+  "siteBuildingsToggle": true,
+  "massing": {
+    "origin": [
+      -794.5,
+      255.2699989540957,
+      -152
+    ],
+    "grade": [
+      -0.00148743585,
+      0.0001937385
+    ],
+    "models": [
+      {
+        "key": "b2",
+        "label": "В2",
+        "url": "ekb-greenwich-b2-23eaebea2856.bin",
+        "encoding": "gzip",
+        "bytes": 17335,
+        "decodedBytes": 107424,
+        "decodedSha256": "23eaebea285670e48721171b3da0192686b739ab1af5f31682c5cc2a591e0c6f",
+        "vertexCount": 2820,
+        "triangles": 1432,
+        "bounds": {
+          "min": [
+            -73.29231553999989,
+            -0.1390607484093841,
+            -53.60152771899999
+          ],
+          "max": [
+            74.03084534999994,
+            178.55,
+            51.89117246699999
+          ]
+        }
+      },
+      {
+        "key": "b21",
+        "label": "В2.1",
+        "url": "ekb-greenwich-b21-fd04e24529a1.bin",
+        "encoding": "gzip",
+        "bytes": 17138,
+        "decodedBytes": 105136,
+        "decodedSha256": "fd04e24529a1ad84fa13e33be8f63ea88b86346f569ebfc636cfb9f87799e078",
+        "vertexCount": 2762,
+        "triangles": 1396,
+        "bounds": {
+          "min": [
+            -73.2615464999999,
+            -0.13940983607324126,
+            -53.60152771899999
+          ],
+          "max": [
+            74.84733284000004,
+            178.55,
+            55.045841397000004
+          ]
+        }
+      }
+    ]
+  }
 }

@@ -180,6 +180,10 @@ async function traceHit(r,v,x,y){
 export function createMeasurementGeometry(getRenderer){
   return {
     near:1,
+    rayAt(x,y){
+      const v=view(getRenderer());
+      return {eye:v.eye,direction:ray(v,x,y)};
+    },
     project(point){const r=getRenderer();return r?.camera?projected(view(r),point):null;},
     depth(point){const r=getRenderer();if(!r?.camera)return -Infinity;const v=view(r);return dot(sub(point,v.eye),v.forward);},
     constrain(anchor,x,y,mode){

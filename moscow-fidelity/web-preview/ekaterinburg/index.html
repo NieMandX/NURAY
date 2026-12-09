@@ -14,7 +14,7 @@ header{flex-wrap:wrap}#water-toggle{white-space:nowrap}#water-panel p{margin:7px
 .water-color{display:flex;align-items:center;gap:10px;margin-top:5px}#water-fields .water-color input[type=color]{width:48px;height:30px;padding:2px}#water-fields .water-color input[type=text]{width:104px;padding:5px 8px;background:#25313b;border:1px solid #526270;border-radius:5px;color:#dce8ef;font-family:monospace}#water-fields small{display:block;color:#aec2d0;line-height:1.45;margin-top:8px}
 #area-picker{margin:18px 0;padding:12px;border:1px solid #435261;border-radius:8px}#area-grid{display:grid;gap:3px;margin:10px 0}#area-grid button{padding:0;height:24px;min-width:0;font-size:9px;border-radius:3px}#area-grid button[aria-pressed=true]{background:#416f61;color:#fff;border-color:#9bdfb9}#area-grid button:disabled{opacity:1;cursor:default}#areas-reset{width:100%;font-size:12px}
 #site-buildings[hidden]{display:none}</style><link rel="stylesheet" href="./viewer-shell.css?v=ramenki-1">
-<link rel="stylesheet" href="./viewer-measure-tools.css?v=city-measure-1"></head><body>
+<link rel="stylesheet" href="./viewer-measure-tools.css?v=city-measure-1"><link rel="stylesheet" href="./massing.css?v=1"></head><body>
 <header class="viewer-header viewer-header-centered viewer-header-petersburg">
 <div class="viewer-identity"><h1>Inn.vision</h1><p id="region-title">Ekaterinburg · SSA</p></div>
 <nav class="viewer-actions" aria-label="Инструменты и настройки сцены">
@@ -123,7 +123,7 @@ header{flex-wrap:wrap}#water-toggle{white-space:nowrap}#water-panel p{margin:7px
     document.getElementById('activity').textContent = 'Ожидаем открытия через HTTP';
     return;
   }
-  import(new URL('app.js?v=greenwich-site-2', document.baseURI).href).catch(error => {
+  import(new URL('app.js?v=greenwich-massing-1', document.baseURI).href).catch(error => {
     const notice = document.getElementById('error');
     notice.hidden = false; notice.textContent = error.message;
     document.getElementById('loading').hidden = true;

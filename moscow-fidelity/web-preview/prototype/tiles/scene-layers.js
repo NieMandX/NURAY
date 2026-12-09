@@ -10,12 +10,16 @@ export function sceneLayer(mesh){
   if(/^street-(swing|slide|trampoline)/.test(name))return 'playgrounds';
   return null;
 }
-export function layerVisible(mesh,state){return state?.[sceneLayer(mesh)]!==false;}
+export function layerVisible(mesh,state){
+  if(mesh.massingKey)return mesh.massingKey===state?.massing;
+  return state?.[sceneLayer(mesh)]!==false;
+}
 export function normalizeLayers(value){
   const result=layerDefaults();
   for(const key of [...Object.keys(result),'siteBuildings']){
     if(typeof value?.[key]==='boolean')result[key]=value[key];
   }
+  if(typeof value?.massing==='string' && result.siteBuildings===false)result.massing=value.massing;
   return result;
 }
 export function installSceneLayers(renderer,catalog,apply=value=>renderer.setSceneLayers(value),hasSite=false){
@@ -25,25 +29,65 @@ export function installSceneLayers(renderer,catalog,apply=value=>renderer.setSce
   try{state=normalizeLayers(JSON.parse(localStorage.getItem(storageKey)));}catch{}
   if(hasSite)state.siteBuildings??=true;
   else delete state.siteBuildings;
-  const controls=[];
+  const controls=[],variants=[];
+  if(renderer.massing){
+    const requested=new URLSearchParams(location.search).get('variant');
+    for(const model of renderer.massing.models){
+      const button=document.createElement('button');
+      button.type='button';
+      button.dataset.variant=model.key;
+      button.textContent=model.label;
+      button.setAttribute('aria-label','Вариант комплекса '+model.label);
+      button.onclick=()=>{
+        const active=state.massing===model.key;
+        if(!active){
+          const camera=renderer.camera,[x,,z]=renderer.massing.site.origin;
+          if(camera.distance>900||Math.hypot(camera.target[0]-x,camera.target[2]-z)>200){
+            document.querySelector('[data-view="massing"]')?.click();
+          }
+        }
+        change('siteBuildings',false,active?null:model.key);
+      };
+      variants.push(button);
+      if(requested===model.key)state={...state,siteBuildings:false,massing:model.key};
+    }
+    site.after(...variants);
+  }
+  if(!variants.some(b=>b.dataset.variant===state.massing))delete state.massing;
   const sync=()=>{
+    for(const button of variants){
+      const active=state.massing===button.dataset.variant;
+      button.setAttribute('aria-pressed',String(active));
+      button.title=(active?'Скрыть':'Показать')+' вариант '+button.textContent;
+      button.disabled=panel.disabled;
+    }
     for(const input of controls)input.checked=state[input.dataset.sceneLayer];
     if(hasSite){
       site.setAttribute('aria-pressed',String(state.siteBuildings));
       site.title=state.siteBuildings?'Скрыть дома на участке':'Показать дома на участке';
     }
   };
-  async function change(key,visible){
+  async function change(key,visible,variant=null){
     const previous=state;
     state={...state,[key]:visible};
+    if(key==='siteBuildings'){
+      if(variant)state.massing=variant;
+      else delete state.massing;
+    }
     panel.disabled=true;if(site)site.disabled=true;sync();
     try{
       await apply(state);
+      if(variants.length && key==='siteBuildings'){
+        const url=new URL(location.href);
+        if(variant)url.searchParams.set('variant',variant);
+        else url.searchParams.delete('variant');
+        history.replaceState(history.state,'',url);
+      }
       try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{}
     }catch(error){
       state=previous;sync();renderer.onError(error.message);
     }finally{
-      panel.disabled=false;if(site)site.disabled=!hasSite;
+      panel.disabled=false;if(site)site.disabled=!hasSite;sync();
     }
   }
   for(const [key,label] of Object.entries(SCENE_LAYERS)){

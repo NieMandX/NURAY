@@ -36,3 +36,17 @@ test('the Greenwich toggle hides only its buildings and retains the pedestrian f
    assert.equal(layerVisible({name},state),true);
  assert.equal(layerVisible({name:'greenwich-site-buildings'},normalizeLayers({})),true);
 });
+
+test('Greenwich proposals exclude existing houses and one another in all rendering passes',()=>{
+  const models=[{layer:'siteBuildings'},{massingKey:'b2'},{massingKey:'b21'}];
+  for(const [state,index] of [
+    [{siteBuildings:true,massing:'b2'},0],
+    [{siteBuildings:false,massing:'b2'},1],
+    [{siteBuildings:false,massing:'b21'},2],
+    [{siteBuildings:false},-1],
+  ]){
+    const layers=normalizeLayers(state);
+    assert.deepEqual(models.filter(m=>layerVisible(m,layers)),index<0?[]:[models[index]]);
+    assert.equal(layerVisible({name:'land'},layers),true);
+  }
+});

@@ -1,7 +1,7 @@
-import {layerDefaults,normalizeLayers,layerVisible} from './scene-layers.js?v=greenwich-site-2';
+import {layerDefaults,normalizeLayers,layerVisible} from './scene-layers.js?v=greenwich-massing-1';
 import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=partial-parts-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
-import {DistrictRenderer} from '../../src/district/renderer.js?v=mobile-delivery-1';
+import {DistrictRenderer} from '../../src/district/renderer.js?v=greenwich-massing-1';
 import {REGION_GPU_PAGE_BYTES} from '../../src/district/gpu-limits.js?v=moscow-defaults-1';
 import {orthographic,lookAt,perspective,multiply,visible} from '../../src/district/math.js?v=moscow-defaults-1';
 import {loadCityMaterials} from '../../src/district/city-materials.js?v=large-region-1';
@@ -37,6 +37,7 @@ export class TileRenderer extends DistrictRenderer {
     const data=await readAssetJSON(this.assetDelivery?.catalog??{url:url.href,cache:'no-cache'},url,(bytes,total)=>{
       this.streamStats.downloadBytes+=bytes-previous;previous=bytes;this.progress=total>0?Math.min(1,bytes/total):0;this.publish();
     },this.mobileAssetFetch);
+    this.massing?.registerTiles(data);
     return data;
   }
   async open(url){
@@ -110,6 +111,8 @@ export class TileRenderer extends DistrictRenderer {
     const byFile=new Map();let completed=0;
     const accept=async(id,bytes)=>{await consume(id,await this.mesh(id,bytes));this.progress=++completed/ids.length;this.publish();};
     for(const id of ids){
+      const model=this.assets.get(id);
+      if(model.massingKey){await consume(id,model);completed++;continue;}
       if(this.meshCache.has(id)){await accept(id);continue;}
       const file=this.assets.get(id).file;
       if(!byFile.has(file))byFile.set(file,[]);byFile.get(file).push(id);

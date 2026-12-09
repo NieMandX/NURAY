@@ -1,5 +1,5 @@
 import {MergedFenceVisibility,validateVisibility} from './merged-visibility.js?v=scene-layers-1';
-import {TileRenderer} from './tile-renderer.js?v=greenwich-site-2';
+import {TileRenderer} from './tile-renderer.js?v=greenwich-massing-1';
 import {loadCityMaterials} from '../../src/district/city-materials.js?v=large-region-1';
 import {orthographic,lookAt,multiply} from '../../src/district/math.js?v=moscow-defaults-1';
 import {planMergedTrace,mergedInstances,sha256} from './merged-trace.js?v=large-region-1';
@@ -39,6 +39,7 @@ export class MergedGlbRenderer extends TileRenderer {
         if(response.ok){this.visibilityMetadata=validateVisibility(await response.json(),embedded?.sourceHeaderSha256??this.mergedHeaderSha256,data.draws);
         for(const draw of data.draws){const entry=this.visibilityMetadata.get(draw.id);draw.layer=entry.layer??null;draw.fenceTriangles=entry.fenceTriangles??0;}}
       }
+      this.massing?.prepare(data.materials);
       let manifest=embedded;
       if(!manifest && this.assetDelivery?.mergedTrace!==false){
         const response=await fetch(new URL('trace/manifest.json',this.modelURL),{cache:'no-cache'});
@@ -49,7 +50,11 @@ export class MergedGlbRenderer extends TileRenderer {
       }
       if(manifest){
         this.mergedRecords=new Map(manifest.draws.map(d=>[d.id,d]));
-        try{this.mergedPlan=planMergedTrace(data.draws,manifest,this.pageLimit);}
+        const proposals=this.massing?.models??[];
+        try{
+          this.mergedPlan=planMergedTrace([...data.draws,...proposals],
+            {...manifest,draws:[...manifest.draws,...proposals]},this.pageLimit);
+        }
         catch(error){
           if(error.code!=='TRACE_CAPACITY'||(!embedded && this.state.engine!=='raster'))throw error;
           this.mergedTraceUnavailable=error.message;
@@ -83,8 +88,9 @@ export class MergedGlbRenderer extends TileRenderer {
         }else if(action.type==='image'){
           const url=URL.createObjectURL(new Blob([bytes],{type:action.image.mimeType}));this.objectURLs.push(url);urls.set(action.image.name,url);
         }else if(action.type==='transforms'){
-          this.setInstances(bytes.buffer);this.rasterInstanceBytes=bytes.byteLength;
-          this.mergedTransforms=new Float32Array(bytes.buffer);
+          this.mergedTransforms=this.massing?.appendTransforms(bytes)??new Float32Array(bytes.buffer);
+          this.setInstances(this.mergedTransforms.buffer);
+          this.rasterInstanceBytes=this.mergedTransforms.byteLength;
         }else{
           if(!materialsReady){
             const materials=data.materials.map(m=>({...m,texture:m.texture?urls.get(m.texture.split('/').at(-1)):null}));
@@ -120,6 +126,7 @@ export class MergedGlbRenderer extends TileRenderer {
       this.streamStats.residentBytes=this.stats.geometryBytes+this.stats.bvhBytes;this.streamStats.peakResidentBytes=this.streamStats.residentBytes;this.streamStats.cpuCacheBytes=this.mergedTransforms.byteLength;
       this.stats.uploadMs=uploadMs;this.stats.buildMs=performance.now()-start;this.stats.bvhBuildMs=0;this.updateCounts();
       if(this.stats.triangles!==data.stats.expandedTriangles||this.stats.uniqueTriangles!==data.stats.uniqueTriangles)throw Error('Число треугольников GLB не совпало с проверенной сборкой');
+      this.massing?.uploadMerged(this);
       this.tileModes=new Map([['whole','full']]);this.streamStats.fullTiles=1;this.streamStats.coarseTiles=0;this.loading=false;this.progress=1;
     }catch(error){await reader.reader.cancel().catch(()=>{});throw error;}
     finally{this.objectURLs.forEach(url=>URL.revokeObjectURL(url));this.objectURLs=[];}
@@ -138,6 +145,7 @@ export class MergedGlbRenderer extends TileRenderer {
   }
   async uploadTraceCache(){
     for(const [i,c] of [...this.mergedPlan.records.values()].entries()){
+      if(c.massingKey)continue;
       const response=await fetch(new URL('trace/'+c.file,this.modelURL));if(!response.ok)throw Error('Не найден ускоритель '+c.file);
       const compressed=await response.arrayBuffer();this.streamStats.requests++;this.streamStats.downloadBytes+=compressed.byteLength;
       const bytes=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();

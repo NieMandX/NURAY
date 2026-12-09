@@ -1,13 +1,13 @@
-import {installSceneLayers} from './scene-layers.js?v=greenwich-site-2';
+import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-1';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
-import {MergedGlbRenderer} from './merged-glb-renderer.js?v=greenwich-site-2';
-import {TileRenderer} from './tile-renderer.js?v=greenwich-site-2';
+import {MergedGlbRenderer} from './merged-glb-renderer.js?v=greenwich-massing-1';
+import {TileRenderer} from './tile-renderer.js?v=greenwich-massing-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-site-2';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-massing-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
-import {createMeasurementGeometry} from './measurement-pick.js?v=city-measure-1';
+import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
 import {createMeasureTools} from './viewer-measure-tools.js?v=city-measure-1';
 import {createStatsPanel} from './viewer-stats.js?v=gs-16';
 import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=ramenki-1';
@@ -17,7 +17,7 @@ const project=document.querySelector('base[data-project]')?.dataset.project || n
 const fixedDistrict=project==='ramenki'||project==='ekaterinburg';
 let mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
 let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
-let canvas=$('scene'),renderer,measureTools;
+let canvas=$('scene'),renderer,measureTools,massingTools;
 let resumeTileLoad,mobileWhole=false;
 let initialized=false,pending=false,draining=false,layerChanging=false,debounce,currentDrain=Promise.resolve();
 function tilesMidHeight(tiles){
@@ -81,7 +81,7 @@ const views={
   crackMain:{yaw:.3,pitch:.55,distance:30,target:[-45.24155,1.6,-13.35367]},
   crackLocal:{yaw:2.570370614359168,pitch:.08,distance:8.41857081436576,target:[42.40180911369523,0,168.13779004027322]},
 };
-function moved(){renderer.revision++;renderer.gpu=null;renderer.tracer.reset();measureTools?.update();renderer.publish(true);schedule();}
+function moved(){renderer.revision++;renderer.gpu=null;renderer.tracer.reset();measureTools?.update();massingTools?.update();renderer.publish(true);schedule();}
 function schedule({immediate=false}={}){
   if(!initialized)return;clearTimeout(debounce);
   if(immediate){pending=true;void drain();}else debounce=setTimeout(()=>{pending=true;void drain();},140);
@@ -253,7 +253,7 @@ async function openViewer(){
   $('backend').value=['auto','webgpu','webgl2'].includes(requestedBackend)?requestedBackend:'auto';
   if(mergedMode&&useGL&&!mobileWhole)throw Error('Пробная цельная сцена требует WebGPU. Тайловая версия доступна по ссылке внизу.');
   if(mobileWhole){
-    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=greenwich-site-2');
+    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=greenwich-massing-1');
     renderer=new MobileGlbRenderer(canvas,report,fail);
   }else renderer=mergedMode?new MergedGlbRenderer(canvas,report,fail):useGL?new WebGLTileRenderer(canvas,report,fail):new TileRenderer(canvas,report,fail);
   renderer.state.engine=!useGL&&['trace','cascade'].includes(requestedEngine)?requestedEngine:'raster';
@@ -296,6 +296,17 @@ async function openViewer(){
   renderer.assetDelivery=config.assetDelivery?.[config.catalog];
   if(mirror)renderer.assetDelivery={...renderer.assetDelivery,merged:{...renderer.assetDelivery.merged,url:new URL(mirror.url,configURL).href}};
   if(mobileWhole && config.mobileAssetMirror)renderer.mobileMirrorURL=new URL(renderer.assetDelivery.webglRaster.url,new URL(config.catalog,config.mobileAssetMirror));
+  if(config.massing){
+    try{
+      const {loadMassing}=await import('./site-massing.js?v=1');
+      renderer.massing=await loadMassing(config.massing,assetBase);
+    }catch(error){
+      console.error(error);
+      const note=document.createElement('span');
+      note.className='massing-error';note.textContent='Не удалось загрузить варианты комплекса';
+      $('site-buildings').before(note);
+    }
+  }
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
@@ -437,7 +448,7 @@ async function openViewer(){
     $('streaming-note').textContent='Границы проекта · 3 × 3 км.';
     $('tile-grid').hidden=true;
   }
-  const requestedView=params.get('view');
+  const requestedView=params.get('view')??(renderer.massing?.models.some(m=>m.key===params.get('variant'))?'massing':null);
   if(manualMode){
     for(const b of document.querySelectorAll('[data-view]'))if(b.dataset.view!=='overview')b.hidden=true;
     const b=document.createElement('button');b.dataset.view='selected-site';b.textContent='Начальный участок · ближе';$('views').append(b);
@@ -462,10 +473,15 @@ async function openViewer(){
   if(params.get('instanceCulling')==='1')(await import('./main-instance-culling.js?v=gs-16')).installInstanceCulling(renderer);
   if(params.get('splats')==='1')await (await import('./gaussian-panel.js?v=gs-16')).installGaussianPanel(renderer,params.has('splatCatalog')?new URL(params.get('splatCatalog'),assetBase):undefined);
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');
-  measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry:createMeasurementGeometry(()=>renderer)});
+  const geometry=createMeasurementGeometry(()=>renderer);
+  measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry});
+  if(renderer.massing){
+    const {installMassingTools}=await import('./massing-tools.js?v=1');
+    massingTools=installMassingTools(renderer,geometry);
+  }
   distanceButton.disabled=false;areaButton.disabled=false;
   initialized=true;$('measure-scene').disabled=false;$('settings').disabled=false;$('views').disabled=false;$('area-picker').disabled=false;$('loading').hidden=true;renderer.publish(true);
 }
 await openViewer().catch(e=>fail(e.message));
-window.addEventListener('pagehide',()=>{measureTools?.dispose();renderer?.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{massingTools?.dispose();measureTools?.dispose();renderer?.dispose();},{once:true});
 document.addEventListener('visibilitychange',()=>renderer?.publish(true));

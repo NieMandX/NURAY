@@ -1,4 +1,4 @@
-import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-site-2';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-massing-1';
 import {openMergedAsset} from './merged-asset.js?v=large-region-1';
 import {validateVisibility} from './merged-visibility.js?v=scene-layers-1';
 import {sha256} from './merged-trace.js?v=large-region-1';
@@ -52,6 +52,7 @@ export class MobileGlbRenderer extends WebGLTileRenderer {
         const bytes=await reader.take(await seekView(image.bufferView));
         urls.set(image.name,URL.createObjectURL(new Blob([bytes],{type:image.mimeType})));
       }
+      this.massing?.prepare(data.materials);
       this.tileset.materials=data.materials.map(m=>{
         if(!m.texture)return m;
         const texture=urls.get(m.texture.split('/').pop());
@@ -61,8 +62,9 @@ export class MobileGlbRenderer extends WebGLTileRenderer {
       // These blob URLs are local to the page; the source images live in the GLB.
       await this.loadMaterials();
       const transforms=await reader.take(await seekView(data.transformsView));
-      gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,transforms,gl.STATIC_DRAW);
-      this.rasterInstanceBytes=transforms.length;
+      const matrices=this.massing?.appendTransforms(transforms)??transforms;
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,matrices,gl.STATIC_DRAW);
+      this.rasterInstanceBytes=matrices.byteLength;
       this.assets=new Map(data.draws.map(d=>[d.id,d]));
       for(const draw of data.draws){
         const record=this.visibilityMetadata.get(draw.id);
@@ -120,6 +122,7 @@ export class MobileGlbRenderer extends WebGLTileRenderer {
       Object.assign(this.streamStats,{residentBytes:data.stats.geometryBytes,peakResidentBytes:data.stats.geometryBytes,fullTiles:1,coarseTiles:0});
       this.updateCounts();
       if(this.stats.triangles!==data.stats.expandedTriangles||this.stats.uniqueTriangles!==data.stats.uniqueTriangles)throw Error('Число треугольников отличается от исходной модели');
+      this.massing?.uploadMerged(this);
       this.shadowDirty=true;this.revision++;this.loading=false;this.progress=1;this.publish(true);
     }catch(error){
       await reader.reader.cancel().catch(()=>{});
