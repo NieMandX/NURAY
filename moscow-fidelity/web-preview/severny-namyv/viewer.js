@@ -57,6 +57,17 @@ function setPlaying(value) {
 function referencePose() {
   setPlaying(false); setTour(0); canvas.focus({preventScroll:true});
 }
+function focusArch() {
+  setPlaying(false);
+  // Held-out 3ds Max camera in the parcel's local, Z-up coordinate system.
+  const eye = [-698.951425, -195.862576, 181.360088];
+  const pivot = [-420.121384, -205.599536, 41.360088];
+  const fw = unit(sub(pivot, eye));
+  camera = {eye, pivot, fw, up: unit(cross(unit(cross(fw, worldUp)), fw)), hfov: 34};
+  applyCamera();
+  canvas.focus({preventScroll: true});
+}
+
 function navigate(dx,dy,zoom=1,pan=false) {
   if(!camera || mode!=="3d") return;
   setPlaying(false);
@@ -183,6 +194,17 @@ async function loadModel(ticket,signal) {
   } finally {release(fresh);}
 }
 function tierCurrent(ticket,signal){return ticket===generation && !signal.aborted && mode==="3d";}
+function selectFilm() {
+  const arch = $("film-choice").value === "arch";
+  const url = assetUrl(arch ? config.archVideo : config.video);
+  $("film-caption").textContent = arch
+    ? "Слева на дом выделено 94 811 гауссиан, справа — 750 000. Обе модели содержат по 10 млн гауссиан."
+    : "Архивный облёт участка. Слева — собственная сборка, справа — первая версия Nerfstudio на 10 млн гауссиан.";
+  if (film.src !== url) {
+    film.src = url;
+    film.load();
+  }
+}
 function changeView() {
   setPlaying(false);const ticket=++generation;
   controller?.abort();controller=new AbortController();
@@ -190,7 +212,7 @@ function changeView() {
   release(active);active=null;delete canvas.dataset.model;delete canvas.dataset.quality;updateButtons();
   if(mode==="film"){
     message("");canvas.dataset.state="video";
-    if(!film.src){film.src=assetUrl(config.video);film.load();}
+    selectFilm();
     return;
   }
   film.pause();canvas.dataset.state="loading";
@@ -204,6 +226,8 @@ document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{
   model=b.dataset.model;changeView();
 });
 $("quality").onchange=e=>{automaticQuality=false;quality=e.target.value;if(config)changeView();};
+$("focus-arch").onclick=focusArch;
+$("film-choice").onchange=selectFilm;
 $("reset").onclick=referencePose;$("zoom-in").onclick=()=>navigate(0,0,.8);$("zoom-out").onclick=()=>navigate(0,0,1.25);
 $("play").onclick=()=>{if(!tour)return;if(!playing && playhead>=tour.frames.length-1)setTour(0);setPlaying(!playing);};
 $("time").oninput=e=>{setPlaying(false);setTour(Number(e.target.value));};
@@ -229,7 +253,7 @@ canvas.addEventListener("keydown",e=>{
   else if(keys[e.key]){e.preventDefault();navigate(...keys[e.key]);}
 });
 try {
-  config=await json("./viewer.json");
+  config=await json("./viewer.json?v=arch750-1");
   const requested = new URLSearchParams(location.search);
   if (requested.get("model") === "cpu") model = "cpu";
   const detail = requested.get("quality");
@@ -241,5 +265,7 @@ try {
   assetBase=new URL(local?config.localAssetBase:config.assetBase,location.href);
   tour=await json(config.trajectory);
   $("time").max=String(tour.frames.length-1);
-  setTour(0);changeView();
+  setTour(0);
+  if (requested.get("view") === "arch") focusArch();
+  changeView();
 }catch(error){message("Не удалось загрузить конфигурацию просмотра. Обновите страницу.");}
