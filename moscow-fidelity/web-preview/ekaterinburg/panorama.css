@@ -1,0 +1,31 @@
+#panorama-ruler{padding:0;width:min(1240px,96vw);max-width:96vw;max-height:94dvh;color:#e4edf1;background:#192128;border:1px solid #536474;border-radius:12px;box-shadow:0 12px 64px #0008}
+#panorama-ruler::backdrop{background:#071019aa}
+.pano-heading,.pano-row{display:flex;align-items:center;gap:8px}
+.pano-heading{justify-content:space-between;padding:8px 14px;border-bottom:1px solid #41505a}
+.pano-heading h2{margin:0;font:600 16px system-ui}
+#pano-close{padding:0 9px;font-size:22px}
+.pano-layout{display:grid;grid-template-columns:minmax(0,1fr) 266px}
+#pano-photo{height:clamp(340px,71dvh,780px);position:relative;background:#172029;overflow:hidden}
+#pano-frame,#pano-frame iframe,#pano-sight{position:absolute;inset:0;width:100%;height:100%;border:0}
+#pano-frame iframe{pointer-events:none}
+#pano-sight{touch-action:none;cursor:crosshair;outline-offset:-3px}
+#pano-sight i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#pano-cross{width:20px;height:20px;filter:drop-shadow(0 1px 1px #000)}
+#pano-cross:before,#pano-cross:after{content:'';position:absolute;left:9px;top:0;width:2px;height:20px;background:white}
+#pano-cross:after{transform:rotate(90deg)}
+#pano-top-dot,#pano-foot-dot{width:12px;height:12px;border:2px solid #fff;background:#2664a8;color:transparent;border-radius:50%;box-shadow:0 0 0 1px #17314c}
+#pano-foot-dot{background:#bd7032}
+.pano-controls{padding:14px;max-height:clamp(340px,71dvh,780px);overflow:auto;font-size:13px}
+.pano-controls p{margin:10px 0}
+.pano-row button{flex:1}
+#pano-place{font-weight:600}
+#pano-result{display:block;white-space:pre-line;font-variant-numeric:tabular-nums;margin:14px 0;font-size:14px;color:#e4f0e9}
+#pano-hint{min-height:2.8em}.pano-help,.pano-links{color:#b5c3cc;font-size:12px}
+#pano-sources summary{cursor:pointer}#pano-sources a,#pano-sources input,#pano-sources button{display:block;margin:8px 0}
+#pano-sources input{width:100%;padding:6px}#pano-sources label{margin:6px 0 0}
+.pano-links{margin-top:14px}
+#pano-site-picker{position:absolute;inset:0;z-index:40;cursor:crosshair;touch-action:none}
+#pano-site-picker button{display:block;margin:14px auto}
+@media(max-width:740px){.pano-layout{display:block}#pano-photo{height:clamp(220px,44dvh,430px)}.pano-controls{max-height:none;padding:10px 14px}#panorama-ruler{width:98vw;max-width:98vw}.pano-controls p{margin:6px 0}#pano-hint{min-height:0}}
+
+#pano-ruler-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:#e6f4ff;stroke-width:2;filter:drop-shadow(0 1px 2px #172635)}

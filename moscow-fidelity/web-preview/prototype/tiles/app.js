@@ -485,6 +485,12 @@ async function openViewer(){
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');
   const geometry=createMeasurementGeometry(()=>renderer);
   measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry});
+  if(project==='ekaterinburg' && $('pano-pick')){
+    canvas.addEventListener('nuray:panorama-pick', event => {
+      event.detail.resolve(geometry.pick(event.detail.x,event.detail.y));
+    });
+    $('pano-pick').disabled=false;
+  }
   if(renderer.massing && $('massing-edit')){
     const {installMassingTools}=await import('./massing-tools.js?v=3');
     massingTools=installMassingTools(renderer,geometry,$('massing-edit'));
