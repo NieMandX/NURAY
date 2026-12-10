@@ -1,4 +1,4 @@
-"""Bounded shared offsets for the three Greenwich site alternatives."""
+"""Bounded shared offsets for the Greenwich site alternatives."""
 import base64
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 
 ORIGIN = 'https://niemandx.github.io'
 BASE = 'https://storage.yandexcloud.net/nuray-greenwich-positions-niemandx/v1/'
-KEYS = ('b2', 'b21', 'b22')
+KEYS = ('b2', 'b21', 'b22', 'b22a')
 
 
 def reply(status, data):
@@ -74,7 +74,7 @@ def handler(event, context):
     try:
         if method == 'POST':
             return reply(200, {key: store(key, offset)})
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=len(KEYS)) as pool:
             return reply(200, dict(zip(KEYS, pool.map(store, KEYS))))
     except (OSError, ValueError, KeyError) as exc:
         print('Storage error', type(exc).__name__, getattr(exc, 'code', None))

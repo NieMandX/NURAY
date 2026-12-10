@@ -298,7 +298,7 @@ async function openViewer(){
   if(mobileWhole && config.mobileAssetMirror)renderer.mobileMirrorURL=new URL(renderer.assetDelivery.webglRaster.url,new URL(config.catalog,config.mobileAssetMirror));
   if(config.massing){
     try{
-      const {loadMassing}=await import('./site-massing.js?v=2');
+      const {loadMassing}=await import('./site-massing.js?v=4');
       renderer.massing=await loadMassing(config.massing,assetBase);
     }catch(error){
       console.error(error);

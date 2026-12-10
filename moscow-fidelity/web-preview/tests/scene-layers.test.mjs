@@ -38,12 +38,13 @@ test('the Greenwich toggle hides only its buildings and retains the pedestrian f
 });
 
 test('Greenwich proposals exclude existing houses and one another in all rendering passes',()=>{
-  const models=[{layer:'siteBuildings'},{massingKey:'b2'},{massingKey:'b21'},{massingKey:'b22'}];
+  const models=[{layer:'siteBuildings'},{massingKey:'b2'},{massingKey:'b21'},{massingKey:'b22'},{massingKey:'b22a'}];
   for(const [state,index] of [
     [{siteBuildings:true,massing:'b2'},0],
     [{siteBuildings:false,massing:'b2'},1],
     [{siteBuildings:false,massing:'b21'},2],
     [{siteBuildings:false,massing:'b22'},3],
+    [{siteBuildings:false,massing:'b22a'},4],
     [{siteBuildings:false},-1],
   ]){
     const layers=normalizeLayers(state);

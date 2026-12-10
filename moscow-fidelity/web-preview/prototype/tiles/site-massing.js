@@ -7,9 +7,11 @@ const finishes = [
   ['Titanium White', [1, 1, 1]],
   ['Pale Azure', [.635, .773, .843]],
   ['Light Gray', [.659, .659, .659]],
-].map(([name, rgb]) => ({
+  ['Glossy White', [.918, .918, .918], .32],
+  ['Celadon', [.655, .776, .651]],
+].map(([name, rgb, roughness = .72]) => ({
   name, family: 'Массинг', color: rgb.map(c => ((c + .055) / 1.055) ** 2.4),
-  roughness: .72, metallic: 0, ior: 1.5, kind: 1, texture: null, alphaCutoff: 0,
+  roughness, metallic: 0, ior: 1.5, kind: 1, texture: null, alphaCutoff: 0,
 }));
 
 function place(model, site, dx, dz) {
