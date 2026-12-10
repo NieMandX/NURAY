@@ -1,10 +1,10 @@
 import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-1';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
-import {MergedGlbRenderer} from './merged-glb-renderer.js?v=greenwich-massing-1';
-import {TileRenderer} from './tile-renderer.js?v=greenwich-massing-1';
+import {MergedGlbRenderer} from './merged-glb-renderer.js?v=geometry-update-1';
+import {TileRenderer} from './tile-renderer.js?v=geometry-update-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-massing-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=geometry-update-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
@@ -253,7 +253,7 @@ async function openViewer(){
   $('backend').value=['auto','webgpu','webgl2'].includes(requestedBackend)?requestedBackend:'auto';
   if(mergedMode&&useGL&&!mobileWhole)throw Error('Пробная цельная сцена требует WebGPU. Тайловая версия доступна по ссылке внизу.');
   if(mobileWhole){
-    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=greenwich-massing-1');
+    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=geometry-update-1');
     renderer=new MobileGlbRenderer(canvas,report,fail);
   }else renderer=mergedMode?new MergedGlbRenderer(canvas,report,fail):useGL?new WebGLTileRenderer(canvas,report,fail):new TileRenderer(canvas,report,fail);
   renderer.state.engine=!useGL&&['trace','cascade'].includes(requestedEngine)?requestedEngine:'raster';
@@ -307,6 +307,11 @@ async function openViewer(){
       $('site-buildings').before(note);
     }
   }
+  if(renderer.assetDelivery?.geometryUpdate){
+    const {installGeometryUpdate}=await import('./geometry-update.js?v=1');
+    const model=mobileWhole?renderer.assetDelivery.webglRaster:mergedMode?renderer.assetDelivery.merged:null;
+    await installGeometryUpdate(renderer,new URL(renderer.assetDelivery.geometryUpdate,configURL),model);
+  }
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
@@ -327,6 +332,7 @@ async function openViewer(){
       $('model-buffer-link').hidden=false;
     }
   }
+  if(renderer.assetDelivery?.geometryUpdate)$('model-link').textContent='Исходная модель · GLB gzip до правок высоты';
   if(config.surfaceEffects?.[config.catalog])await renderer.loadSurfaceEffects(new URL(config.surfaceEffects[config.catalog],assetBase));
   const sourceGeo=sceneGeography(renderer.tileset,config.geography?.[config.catalog]);
   installWaterPanel(renderer,config.settingsCatalogs?.[config.catalog]||config.catalog,()=>{renderer.revision++;renderer.gpu=null;renderer.publish(true);});

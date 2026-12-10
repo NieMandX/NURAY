@@ -1,6 +1,7 @@
 import {layerDefaults,normalizeLayers,layerVisible} from './scene-layers.js?v=greenwich-massing-1';
 import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=partial-parts-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
+import {sha256} from './merged-trace.js?v=large-region-1';
 import {DistrictRenderer} from '../../src/district/renderer.js?v=greenwich-massing-1';
 import {REGION_GPU_PAGE_BYTES} from '../../src/district/gpu-limits.js?v=moscow-defaults-1';
 import {orthographic,lookAt,perspective,multiply,visible} from '../../src/district/math.js?v=moscow-defaults-1';
@@ -37,6 +38,7 @@ export class TileRenderer extends DistrictRenderer {
     const data=await readAssetJSON(this.assetDelivery?.catalog??{url:url.href,cache:'no-cache'},url,(bytes,total)=>{
       this.streamStats.downloadBytes+=bytes-previous;previous=bytes;this.progress=total>0?Math.min(1,bytes/total):0;this.publish();
     },this.mobileAssetFetch);
+    this.updateCatalog?.(data);
     this.massing?.registerTiles(data);
     return data;
   }
@@ -99,8 +101,12 @@ export class TileRenderer extends DistrictRenderer {
     const total=c.vertexBytes+c.indexBytes+c.nodeBytes+c.lineageBytes;
     if(raw.byteLength!==total||c.format!=='nuray-tile-mesh-v1')throw Error('Повреждён блок '+id);
     // The manifest's content hash pins the exact published asset version.
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
-    if(hash!==c.sha256)throw Error('Контрольная сумма блока не совпала: '+id);
+    if(await sha256(raw)!==c.sha256)throw Error('Контрольная сумма блока не совпала: '+id);
+    if(c.geometryUpdate){
+      const patch=c.geometryUpdate;
+      patch.apply(new Uint8Array(raw),0);
+      if(await sha256(raw)!==patch.resultSha256)throw Error('Повреждён обновлённый блок '+id);
+    }
     const mesh={...c,vertices:raw.slice(0,c.vertexBytes),indices:raw.slice(c.vertexBytes,c.vertexBytes+c.indexBytes),
       nodes:raw.slice(c.vertexBytes+c.indexBytes,c.vertexBytes+c.indexBytes+c.nodeBytes)};
     this.waterHeights.add(id,mesh.vertices,this.tileset.materials,c.instanced);

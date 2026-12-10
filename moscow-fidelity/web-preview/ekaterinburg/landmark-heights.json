@@ -1,0 +1,74 @@
+{
+  "merged": {
+    "url": "landmarks-glb-ba7639ace07e.bin",
+    "bytes": 342319,
+    "encoding": "gzip",
+    "decodedBytes": 833496,
+    "decodedSha256": "f1cfe7b66d2cfba6a1b5db2175028af9dad26f7120a5b91843a676090bc4a336",
+    "sourceSha256": "aa59e60305adec8891f5f9eda0bd0af74b06baac84a4d07252f6d9dc0042a65c",
+    "headerSha256": "72beae52d88c18ef9592a437d855602241cd7cb188d27edbec0bd9453eb9a164",
+    "resultSha256": "bdfc245c8dd32dac007d907dcaa09bd8d92227206df1d0e494273866a7241f53"
+  },
+  "chunks": {
+    "c9fc405e0172643a2b27454d1721825390e2fe3c69440096dd6587825bef56ad": {
+      "url": "landmark-tile-65a27aae12ff.bin",
+      "bytes": 10643,
+      "encoding": "gzip",
+      "decodedBytes": 35592,
+      "decodedSha256": "7b82c2606421be2617986454b7ea96735627008bd839f1717e071fca41906d37",
+      "rawBytes": 108112,
+      "resultSha256": "3907d03d185910ecf23d4a234cc8a2b13a2d4ab76560f6b4779accecb178375b",
+      "maxY": 331.3524475097656
+    },
+    "93902262e988c0239495b049787b414e34f57e6c33ecadb193d0fe846462b1ae": {
+      "url": "landmark-tile-39aede863ab1.bin",
+      "bytes": 75262,
+      "encoding": "gzip",
+      "decodedBytes": 245704,
+      "decodedSha256": "721abe00bd0a5c9f889b2c4e981b71ea50256775094464acc3ca4af6702eb31e",
+      "rawBytes": 880208,
+      "resultSha256": "af055b54da82cc4168afa802203ff91626813bde2df0f7c69e801a731627be86",
+      "maxY": 447.0124206542969
+    },
+    "b95f3f159814db3d04ed6928d8e7f6b8110c2ac87e597f03341c22844ce98cbe": {
+      "url": "landmark-tile-e749ea0332e1.bin",
+      "bytes": 22074,
+      "encoding": "gzip",
+      "decodedBytes": 68896,
+      "decodedSha256": "63680b08a33c7bd623cc82ee6367dca46a5b6219ac1dc3cdc71bce143e26bb09",
+      "rawBytes": 252112,
+      "resultSha256": "804728f14c2476fb6bce8f4c6e2bcb2bd8e4cbf868a39bbc2ebc3f4ce9d260be",
+      "maxY": 440.53857421875
+    }
+  },
+  "heights": [
+    {
+      "name": "РМК",
+      "groundXZ": [
+        18.48,
+        -325.646
+      ],
+      "groundY": 244.35244451988814,
+      "baseY": 245.53451538085938,
+      "oldTopY": 324.3282470703125,
+      "topY": 331.3524475097656,
+      "height": 87,
+      "scale": 1.0891466528994953,
+      "triangles": 963
+    },
+    {
+      "name": "Высоцкий",
+      "groundXZ": [
+        362.365,
+        -846.321
+      ],
+      "groundY": 259.0124069286463,
+      "baseY": 258.6273193359375,
+      "oldTopY": 428.5963134765625,
+      "topY": 447.0124206542969,
+      "height": 188,
+      "scale": 1.1083497231080108,
+      "triangles": 14730
+    }
+  ]
+}

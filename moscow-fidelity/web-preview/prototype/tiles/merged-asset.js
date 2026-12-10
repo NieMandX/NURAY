@@ -12,6 +12,7 @@ export class GlbStream {
       if(out)out.set(this.chunk.subarray(this.offset,this.offset+n),written);
       this.offset+=n;written+=n;this.bytes+=n;this.onBytes(this.bytes);
     }
+    if(out && this.applyUpdate)this.applyUpdate(out,this.bytes-size);
     return out;
   }
   async finish(){if(this.offset!==this.chunk.length||!(await this.reader.read()).done)throw Error('Лишние данные после сцены');}
@@ -36,7 +37,9 @@ export async function openMergedAsset(url,{base=url,spec,bufferSpec,onBytes=()=>
     const head=new DataView((await reader.take(20)).buffer);
     if(head.getUint32(0,true)!==0x46546c67||head.getUint32(4,true)!==2||head.getUint32(16,true)!==0x4e4f534a)throw Error('Неверный заголовок GLB');
     length=head.getUint32(8,true);
-    const header=await reader.take(head.getUint32(12,true)),doc=JSON.parse(new TextDecoder().decode(header));
+    const header=await reader.take(head.getUint32(12,true));
+    if(spec?.updateHeader)reader.applyUpdate=await spec.updateHeader(header);
+    const doc=JSON.parse(new TextDecoder().decode(header));
     const binHead=new DataView((await reader.take(8)).buffer),binaryLength=binHead.getUint32(0,true);
     if(binHead.getUint32(4,true)!==0x004e4942||reader.bytes+binaryLength!==length)throw Error('Неверный BIN в GLB');
     return {reader,doc,header,length,binaryLength,expectedStreamBytes:length,format:'glb'};

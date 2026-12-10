@@ -3,6 +3,7 @@
   "catalog": "assets-ekaterinburg-r7/tileset.json",
   "assetDelivery": {
     "assets-ekaterinburg-r7/tileset.json": {
+      "geometryUpdate": "landmark-heights.json",
       "catalog": {
         "url": "tileset.json.gz",
         "encoding": "gzip",
@@ -203,7 +204,7 @@
       "camera": {
         "yaw": 2.5762187499999953,
         "pitch": 0.8089999999999996,
-        "distance": 151.15912457276332,
+        "distance": 170,
         "target": [
           31.36015726936099,
           266.7,
