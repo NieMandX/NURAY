@@ -1,55 +1,55 @@
 {
   "title": "Ekaterinburg · SSA",
-  "catalog": "assets-ekaterinburg-r8/tileset.json",
+  "catalog": "assets-ekaterinburg-r10/tileset.json",
   "assetDelivery": {
-    "assets-ekaterinburg-r8/tileset.json": {
+    "assets-ekaterinburg-r10/tileset.json": {
       "catalog": {
         "url": "tileset.json.gz",
         "encoding": "gzip",
-        "bytes": 2741156,
-        "sha256": "015ec436aa90f5b8fe60fb4f2d71e8857e8a92d0be68489e006505638978d377",
-        "decodedBytes": 12803631,
-        "decodedSha256": "f30c878c063ca60d60ab667cfd43caf6b0256fe220eaec251defb6e2183beb38",
+        "bytes": 2741448,
+        "sha256": "919938e8c9afd8cc2596ba52670350ea6fb3b127701569b0660353bea33df130",
+        "decodedBytes": 12805235,
+        "decodedSha256": "a54a8cda959d2d848ef5e2ef351ac1050cde022dda9dfcb7ccc8ba5b439a937e",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "3ec37532df5928b536ffc2164a73beced44add60e942ed6ade2f8b61b6e447da"
+            "sha256": "6ab8061db8e328b1934edeb528d929c3a0e3340a723004d660563ea2487cb322"
           },
           {
-            "offset": 1337810,
+            "offset": 1337956,
             "bytes": 65536,
-            "sha256": "855926ac2784cb04798a66b98febfb4cfa04ae438825e1ebad48b8be1add424e"
+            "sha256": "aa407f23a091fbe53ba48efe3837290432f772fdc420c556e13c95b724bb8ec1"
           },
           {
-            "offset": 2675620,
+            "offset": 2675912,
             "bytes": 65536,
-            "sha256": "a5d26d2c15df99345639f7df7fb7438a4627d70be176a6c19adcc8ef681e9348"
+            "sha256": "ad0bec6f8d23216e34fc8f374fc337d662a5b2251198880e02e4db5a414beef5"
           }
         ]
       },
       "merged": {
         "url": "north.glb.gz",
         "encoding": "gzip",
-        "bytes": 464680821,
-        "sha256": "fb5cb51fa9f25228d1d2b5c934c33f598d1368d088b8b874ea444408fa709880",
-        "decodedBytes": 1482438756,
-        "decodedSha256": "22b786bd90be8442bb33ec491d512fea6a1315f40d353925c6791f3826855b9d",
+        "bytes": 467255053,
+        "sha256": "53d88348901574c2d107027ed1ec4e5d2ca3f41582460489b0c0a524bd80ed18",
+        "decodedBytes": 1486197936,
+        "decodedSha256": "20a47ef4e23f27f20c4f44cf0f66e823661c0c83808d8a057c06b4d8114c91a5",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "e761de0583c97b28bf1ad48472863431c80c1ecd9218b4472a82e5ab0aac51d1"
+            "sha256": "1092cf9d41e82d77198ad95dd78fa29cfeaee96bc225a2252e47b3b600980e63"
           },
           {
-            "offset": 232307642,
+            "offset": 233594758,
             "bytes": 65536,
-            "sha256": "497841abbaae3965d5ffa5c5fddd65213602c6d39f4b1dfea60fd814853f044a"
+            "sha256": "bb4abb000bc07768ce74607b0df3437ad71cdc80a502c60935273725b414ba4c"
           },
           {
-            "offset": 464615285,
+            "offset": 467189517,
             "bytes": 65536,
-            "sha256": "dfbf8c11903a1bf58136c14a3de3397fbfdf062ddbc8b741175428b140bad2d0"
+            "sha256": "fbb732f3da053538c36427d1e8d7a4ea47a01c87b7adbb796a4e39eb8be36919"
           }
         ]
       },
@@ -57,25 +57,25 @@
       "webglRaster": {
         "url": "north.glb.gz",
         "encoding": "gzip",
-        "bytes": 464680821,
-        "sha256": "fb5cb51fa9f25228d1d2b5c934c33f598d1368d088b8b874ea444408fa709880",
-        "decodedBytes": 1482438756,
-        "decodedSha256": "22b786bd90be8442bb33ec491d512fea6a1315f40d353925c6791f3826855b9d",
+        "bytes": 467255053,
+        "sha256": "53d88348901574c2d107027ed1ec4e5d2ca3f41582460489b0c0a524bd80ed18",
+        "decodedBytes": 1486197936,
+        "decodedSha256": "20a47ef4e23f27f20c4f44cf0f66e823661c0c83808d8a057c06b4d8114c91a5",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "e761de0583c97b28bf1ad48472863431c80c1ecd9218b4472a82e5ab0aac51d1"
+            "sha256": "1092cf9d41e82d77198ad95dd78fa29cfeaee96bc225a2252e47b3b600980e63"
           },
           {
-            "offset": 232307642,
+            "offset": 233594758,
             "bytes": 65536,
-            "sha256": "497841abbaae3965d5ffa5c5fddd65213602c6d39f4b1dfea60fd814853f044a"
+            "sha256": "bb4abb000bc07768ce74607b0df3437ad71cdc80a502c60935273725b414ba4c"
           },
           {
-            "offset": 464615285,
+            "offset": 467189517,
             "bytes": 65536,
-            "sha256": "dfbf8c11903a1bf58136c14a3de3397fbfdf062ddbc8b741175428b140bad2d0"
+            "sha256": "fbb732f3da053538c36427d1e8d7a4ea47a01c87b7adbb796a4e39eb8be36919"
           }
         ]
       }
@@ -107,6 +107,48 @@
           -884,
           277,
           -1507
+        ]
+      }
+    },
+    {
+      "key": "city-complexes",
+      "label": "Исеть и Ельцин Центр · с набережной",
+      "camera": {
+        "yaw": 1.72,
+        "pitch": 0.23,
+        "distance": 555,
+        "target": [
+          -1080,
+          333,
+          -1780
+        ]
+      }
+    },
+    {
+      "key": "yeltsin-dome",
+      "label": "Ельцин Центр · купол",
+      "camera": {
+        "yaw": 1.04,
+        "pitch": 0.56,
+        "distance": 122,
+        "target": [
+          -1033,
+          267,
+          -1849
+        ]
+      }
+    },
+    {
+      "key": "iset",
+      "label": "Башня Исеть",
+      "camera": {
+        "yaw": 1.68,
+        "pitch": 0.22,
+        "distance": 405,
+        "target": [
+          -1097.07,
+          353,
+          -1688.39
         ]
       }
     },
@@ -294,7 +336,7 @@
     }
   ],
   "geography": {
-    "assets-ekaterinburg-r8/tileset.json": {
+    "assets-ekaterinburg-r10/tileset.json": {
       "latitude": 56.828297,
       "longitude": 60.608262,
       "timeZone": "Asia/Yekaterinburg",
@@ -303,15 +345,15 @@
     }
   },
   "surfaceEffects": {
-    "assets-ekaterinburg-r8/tileset.json": "assets-ekaterinburg-r8/surface-effects.json"
+    "assets-ekaterinburg-r10/tileset.json": "assets-ekaterinburg-r10/surface-effects.json"
   },
   "settingsCatalogs": {
-    "assets-ekaterinburg-r8/tileset.json": "assets-ekaterinburg-r3/tileset.json"
+    "assets-ekaterinburg-r10/tileset.json": "assets-ekaterinburg-r3/tileset.json"
   },
   "defaultLayout": "merged",
   "overviewElevation": 250.3297576904297,
   "visibilityMetadata": {
-    "assets-ekaterinburg-r8/tileset.json": "visibility.json"
+    "assets-ekaterinburg-r10/tileset.json": "visibility.json"
   },
   "siteBuildingsToggle": true,
   "massing": {
@@ -403,6 +445,6 @@
   "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/",
   "mobileAssetMirror": "https://nuray-assets-niemandx.storage.yandexcloud.net/",
   "meshPacks": {
-    "assets-ekaterinburg-r8/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r8/mesh-pack.json"
+    "assets-ekaterinburg-r10/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r10/mesh-pack.json"
   }
 }

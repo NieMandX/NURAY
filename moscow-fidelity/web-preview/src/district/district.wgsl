@@ -126,6 +126,7 @@ fn visibility(p:vec3f,n:vec3f)->f32 {
 fn toneMap(x:vec3f)->vec3f {return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),vec3f(0),vec3f(1));}
 fn srgb(x:vec3f)->vec3f {return select(1.055*pow(x,vec3f(1/2.4))-.055,x*12.92,x<=vec3f(.0031308));}
 @fragment fn fragment(v:VertexOut)->@location(0) vec4f {
+  var pane=0.0;
   let m=materials[v.material];let uv=v.uv*m.scale.xy;
   // Derivatives are outside material-dependent branches. The texture switch
   // is uniform across the draw and skips all three texture fetches when off.
@@ -144,7 +145,14 @@ fn srgb(x:vec3f)->vec3f {return select(1.055*pow(x,vec3f(1/2.4))-.055,x*12.92,x<
     if tex.a<m.physical.w {discard;}
     let map=textureSample(normals,surfaceSampler,uv,i32(v.material)).xyz*2-1;
     let orm=textureSample(properties,surfaceSampler,uv,i32(v.material));
-    color*=tex.rgb;rough=orm.g;ao=orm.r;if m.scale.z>.5 {
+    color*=tex.rgb;rough=orm.g;ao=orm.r;
+    if u32(m.physical.z)==13u {
+      // Blue pane interiors and neutral mullions share the same UV islands.
+      pane=smoothstep(.20,.39,(tex.b-tex.r)/max(.045,tex.b));
+      color*=mix(vec3f(1),vec3f(.055,.078,.10),pane);
+      rough=mix(rough,.095,pane);
+    }
+    if m.scale.z>.5 {
       let up=normalize(vec3f(0,1,0)-n*n.y);let right=normalize(cross(up,n));n=normalize(right*map.x+up*map.y+n*map.z);
     }else {n=normalize(tangent*map.x+bitangent*map.y+n*map.z);}
   }
@@ -156,7 +164,7 @@ fn srgb(x:vec3f)->vec3f {return select(1.055*pow(x,vec3f(1/2.4))-.055,x*12.92,x<
   }else if m.scale.w>.5 {color*=1-roadWear(v.world);}
   let wo=normalize(frame.camera.xyz-v.world);let wi=frame.sun.xyz;let h=normalize(wo+wi);
   let nv=max(.001,dot(n,wo));let nl=max(.0,dot(n,wi));let nh=max(.0,dot(n,h));let vh=max(.0,dot(wo,h));
-  let metal=m.physical.x;let f0=mix(vec3f(.04),color,metal);let F=fresnel(vh,f0);
+  let metal=m.physical.x;let f0=mix(vec3f(mix(.04,.11,pane)),color,metal);let F=fresnel(vh,f0);
   let a=max(.001,rough*rough);let a2=a*a;let den=nh*nh*(a2-1)+1;
   let D=a2/(3.14159265*den*den);
   let Gv=2*nv/(nv+sqrt(a2+(1-a2)*nv*nv));let Gl=2*nl/max(.0001,nl+sqrt(a2+(1-a2)*nl*nl));

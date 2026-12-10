@@ -3,13 +3,16 @@ import {isRoad} from './surface-effects.js?v=moscow-defaults-1';
 import {isFacade,facadePixels} from './facade-relief.js?v=moscow-defaults-1';
 import {cityBase} from './city-config.js?v=moscow-defaults-1';
 import {mapConcurrent} from './asset-fetch.js?v=asset-delivery-1';
+// Older city GLBs carry this atlas under its original landmark material name.
+export const cityMaterialKind = m => m.name === 'Ельцин Центр · Яндекс Карты' ? 13 : m.kind;
+
 export async function loadCityMaterials(owner,scene,assetBase=cityBase){
   const d=owner.device,count=scene.materials.length,size=512,levels=10;
   if(count>d.limits.maxTextureArrayLayers)throw new Error('Недостаточно слоёв текстур для материалов сцены.');
   owner.changing=true;await d.queue.onSubmittedWorkDone();
   owner.materialBuffer?.destroy();owner.textures?.forEach(t=>t.destroy());
   const data=new Float32Array(count*12);
-  scene.materials.forEach((m,i)=>data.set([...m.color,m.roughness,m.metallic,m.ior,m.kind,m.alphaCutoff,1,1,isFacade(m)?1:groundMaterialRole(m),isRoad(m)?1:0],i*12));
+  scene.materials.forEach((m,i)=>data.set([...m.color,m.roughness,m.metallic,m.ior,cityMaterialKind(m),m.alphaCutoff,1,1,isFacade(m)?1:groundMaterialRole(m),isRoad(m)?1:0],i*12));
   owner.materialBuffer=d.createBuffer({size:data.byteLength,usage:GPUBufferUsage.STORAGE,mappedAtCreation:true});
   new Float32Array(owner.materialBuffer.getMappedRange()).set(data);owner.materialBuffer.unmap();
   owner.textures=[d.createTexture({size:[size,size,count],mipLevelCount:levels,format:'rgba8unorm',usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING}),

@@ -2,10 +2,10 @@ import {layerDefaults,normalizeLayers,layerVisible} from './scene-layers.js?v=gr
 import {meshBytes,visitMeshBatches} from './packed-mesh.js?v=partial-parts-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 import {sha256} from './merged-trace.js?v=large-region-1';
-import {DistrictRenderer} from '../../src/district/renderer.js?v=greenwich-massing-1';
+import {DistrictRenderer} from '../../src/district/renderer.js?v=glazing-1';
 import {REGION_GPU_PAGE_BYTES} from '../../src/district/gpu-limits.js?v=moscow-defaults-1';
 import {orthographic,lookAt,perspective,multiply,visible} from '../../src/district/math.js?v=moscow-defaults-1';
-import {loadCityMaterials} from '../../src/district/city-materials.js?v=large-region-1';
+import {loadCityMaterials} from '../../src/district/city-materials.js?v=glazing-1';
 import {planGpuPages} from './gpu-pages.js?v=moscow-defaults-1';
 import {activeChunkIds,pageChunkIds,sceneInstances,rasterLayout,traceScene} from './tile-scene.js?v=moscow-defaults-1';
 

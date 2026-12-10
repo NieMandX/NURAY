@@ -100,7 +100,12 @@ void main(){
   vec3 faceNormal=faceCross*inversesqrt(max(faceLength2,1e-20));
   vec3 receiverNormal=faceLength2>1e-20?faceNormal*(dot(faceNormal,geometricNormal)>=0.?1.:-1.):geometricNormal;
   if(info.y>.5){vec3 map=texture(facadeNormal,texcoord).xyz*2.-1.,up=normalize(vec3(0,1,0)-n*n.y),right=normalize(cross(up,n));n=normalize(right*map.x+up*map.y+n*map.z);}
-  float rough=m.w,metal=physical.x;
+  float rough=m.w,metal=physical.x,pane=0.;
+  if(int(physical.z)==13){
+    pane=smoothstep(.20,.39,(tex.b-tex.r)/max(.045,tex.b));
+    color*=mix(vec3(1.),vec3(.055,.078,.10),pane);
+    rough=mix(rough,.095,pane);
+  }
   float footprint=max(length(dp1.xz),length(dp2.xz));
   if(int(physical.z)==12&&waterP[3].z>.5){
     float rawShadow=visibility(world,receiverNormal);
@@ -115,7 +120,7 @@ void main(){
   }else if(info.z>.5){color*=1.-roadWear(world);}
   vec3 wo=normalize(camera-world),wi=sun,h=normalize(wo+wi);
   float nv=max(.001,dot(n,wo)),nl=max(0.,dot(n,wi)),nh=max(0.,dot(n,h)),vh=max(0.,dot(wo,h));
-  vec3 f0=mix(vec3(int(physical.z)==12?waterFresnel(1.):.04),color,metal),F=int(physical.z)==12?vec3(waterFresnel(vh)):fresnel(vh,f0);
+  vec3 f0=mix(vec3(int(physical.z)==12?waterFresnel(1.):mix(.04,.11,pane)),color,metal),F=int(physical.z)==12?vec3(waterFresnel(vh)):fresnel(vh,f0);
   float a=max(.001,rough*rough),a2=a*a,den=nh*nh*(a2-1.)+1.,D=a2/(3.14159265*den*den);
   float Gv=2.*nv/(nv+sqrt(a2+(1.-a2)*nv*nv)),Gl=2.*nl/max(.0001,nl+sqrt(a2+(1.-a2)*nl*nl));
   vec3 spec=F*D*Gv*Gl/max(.0001,4.*nv*nl),diffuse=(1.-F)*color*(1.-metal)/3.14159265;

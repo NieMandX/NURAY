@@ -38,7 +38,7 @@ function createPivot(canvas) {
   return pivot;
 }
 
-export function installMassingTools(renderer, geometry) {
+export function installMassingTools(renderer, geometry, editButton) {
   const {canvas, massing} = renderer, pivot = createPivot(canvas);
   const abort = new AbortController(), options = {signal: abort.signal};
   const active = () => massing.models.find(m => m.key === renderer.sceneLayers.massing);
@@ -46,7 +46,9 @@ export function installMassingTools(renderer, geometry) {
     const rect = canvas.getBoundingClientRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
   };
-  let selection, drag, down, request = 0;
+  let selection, drag, down, request = 0, editing = false;
+  editButton.disabled = false;
+  editButton.setAttribute('aria-pressed', 'false');
 
   const status = document.createElement('button');
   status.className = 'massing-status';
@@ -74,16 +76,30 @@ export function installMassingTools(renderer, geometry) {
 
   function finish(cancel = false) {
     if (!drag) return;
-    const {model, offset} = drag;
+    const {model, offset, id} = drag;
     drag = null;
+    if (pivot.hasPointerCapture(id)) pivot.releasePointerCapture(id);
     if (cancel) massing.move(renderer, model, ...offset);
     else if (model.offset.some((v,i) => v !== offset[i])) save(model);
   }
-  function clear() {
-    finish();
+  function clear(cancel = false) {
+    finish(cancel);
     request++;
     selection = drag = down = null;
     pivot.hidden = true;
+  }
+  function setEditing(enabled) {
+    clear(true);
+    editing = enabled;
+    editButton.setAttribute('aria-pressed', String(editing));
+  }
+  const measurements = ['distance-tool', 'area-tool'].map(id => document.getElementById(id));
+  editButton.addEventListener('click', () => {
+    if (!editing) measurements.find(button => button.getAttribute('aria-pressed') === 'true')?.click();
+    setEditing(!editing);
+  }, options);
+  for (const button of measurements) {
+    button.addEventListener('click', () => setEditing(false), options);
   }
   function update() {
     if (!selection) return;
@@ -105,7 +121,7 @@ export function installMassingTools(renderer, geometry) {
   }
 
   document.addEventListener('pointerdown', event => {
-    if (pivot.contains(event.target) || status.contains(event.target)) return;
+    if (!editing || editButton.contains(event.target) || pivot.contains(event.target) || status.contains(event.target)) return;
     if (event.target !== canvas || canvas.classList.contains('measure-active')) return clear();
     request++;
     down = event.button === 0 && event.isPrimary && active() ? cursor(event) : null;
@@ -116,7 +132,7 @@ export function installMassingTools(renderer, geometry) {
   canvas.addEventListener('pointercancel', () => { down = null; }, options);
   canvas.addEventListener('pointerup', async event => {
     const model = active(), xy = cursor(event);
-    if (!down || !model || Math.hypot(...sub(xy, down)) > 4) return;
+    if (!editing || !down || !model || Math.hypot(...sub(xy, down)) > 4) return;
     clear();
     const id = request, revision = renderer.revision;
     const point = intersect(model, geometry.rayAt(...xy));
@@ -145,7 +161,7 @@ export function installMassingTools(renderer, geometry) {
   }
   pivot.addEventListener('pointerdown', event => {
     const axis = event.target.closest('[data-axis]')?.dataset.axis;
-    if (!axis || event.button !== 0 || !selection || drag) return;
+    if (!editing || !axis || event.button !== 0 || !selection || drag) return;
     const {point, model} = selection, start = projectDrag(point, axis, cursor(event));
     if (!start) return;
     event.preventDefault();
@@ -161,6 +177,9 @@ export function installMassingTools(renderer, geometry) {
     massing.move(renderer, model, ...delta);
     update();
   }, options);
+  pivot.addEventListener('pointerup', event => {
+    if (drag?.id === event.pointerId) finish();
+  }, options);
   pivot.addEventListener('pointercancel', event => {
     if (drag?.id === event.pointerId) { finish(true); update(); }
   }, options);
@@ -168,15 +187,16 @@ export function installMassingTools(renderer, geometry) {
     if (drag?.id === event.pointerId) finish();
   }, options);
   pivot.querySelector('[data-reset]').onclick = () => {
+    if (!editing || !selection) return;
     massing.move(renderer, selection.model, 0, 0);
     save(selection.model);
     update();
   };
-  document.querySelector('.viewer-actions').addEventListener('click', clear, options);
+  document.querySelector('.viewer-actions').addEventListener('click', () => clear(), options);
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') { finish(true); clear(); }
   }, options);
   const observer = new ResizeObserver(update);
   observer.observe(canvas);
-  return {update, dispose() { finish(); clearTimeout(timer); status.remove(); abort.abort(); observer.disconnect(); pivot.remove(); }};
+  return {update, dispose() { setEditing(false); editButton.disabled = true; clearTimeout(timer); status.remove(); abort.abort(); observer.disconnect(); pivot.remove(); }};
 }

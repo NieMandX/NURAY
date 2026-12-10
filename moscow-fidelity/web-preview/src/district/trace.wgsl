@@ -107,6 +107,7 @@ fn vertexTint(page:u32,vertex:u32)->f32 {
 fn meshSurface(hit:MeshHit,travel:f32,p:vec3f)->Surface {
   let packed=word(hit.page,hit.a+6u);let kind=packed&15u;let seed=packed>>4u;let count=u32(u.settings.x);
   var id=0u;if (packed&0x80000000u)>0u {id=packed&0x7fffffffu;}else if count>1u {id=kind+11u*(seed%((count+10u-kind)/11u));}
+  var pane=0.0;
   let m=meshMaterials[id];let a=vector(hit.page,hit.a);let b=vector(hit.page,hit.b);let c=vector(hit.page,hit.c);
   let tint=vertexTint(hit.page,hit.a)*(1-hit.bary.x-hit.bary.y)+vertexTint(hit.page,hit.b)*hit.bary.x+vertexTint(hit.page,hit.c)*hit.bary.y;
   var normal=normalize(cross(b-a,c-a));var color=clamp(m.color.rgb*tint,vec3f(0),vec3f(1));var rough=m.color.w;
@@ -131,11 +132,18 @@ fn meshSurface(hit:MeshHit,travel:f32,p:vec3f)->Surface {
       footprint=travel*u.right.w*2.0/u.viewport.y*f32(textureDimensions(meshAlbedo).x)*sqrt(uvArea/max(area,1e-12));
     }
     let lod=clamp(log2(max(1.0,footprint)),0.0,f32(textureNumLevels(meshAlbedo)-1u));
-    color*=textureSampleLevel(meshAlbedo,meshSampler,uv,i32(id),lod).rgb;
+    let tex=textureSampleLevel(meshAlbedo,meshSampler,uv,i32(id),lod).rgb;
+    color*=tex;
     rough=textureSampleLevel(meshProperties,meshSampler,uv,i32(id),min(lod,f32(textureNumLevels(meshProperties)-1u))).g;
+    if u32(m.physical.z)==13u {
+      // Blue pane interiors and neutral mullions share the same UV islands.
+      pane=smoothstep(.20,.39,(tex.b-tex.r)/max(.045,tex.b));
+      color*=mix(vec3f(1),vec3f(.055,.078,.10),pane);
+      rough=mix(rough,.095,pane);
+    }
   }
   // CITY_WATER_HOOK
-  return Surface(color,rough,m.physical.x,select(m.physical.y,u.glass.x,u32(m.physical.z)==4u),u32(m.physical.z),normal,0);
+  return Surface(color,rough,m.physical.x,mix(select(m.physical.y,u.glass.x,u32(m.physical.z)==4u),1.99,pane),u32(m.physical.z),normal,0);
 }
 fn meshFresnel(m:Surface,c:f32)->vec3f {
   if m.kind==8u {return fresnelCopper(c);}

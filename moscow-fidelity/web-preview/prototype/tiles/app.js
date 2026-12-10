@@ -1,10 +1,10 @@
 import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-1';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
-import {MergedGlbRenderer} from './merged-glb-renderer.js?v=geometry-update-1';
-import {TileRenderer} from './tile-renderer.js?v=geometry-update-1';
+import {MergedGlbRenderer} from './merged-glb-renderer.js?v=glazing-1';
+import {TileRenderer} from './tile-renderer.js?v=glazing-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=geometry-update-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=glazing-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
@@ -253,7 +253,7 @@ async function openViewer(){
   $('backend').value=['auto','webgpu','webgl2'].includes(requestedBackend)?requestedBackend:'auto';
   if(mergedMode&&useGL&&!mobileWhole)throw Error('Пробная цельная сцена требует WebGPU. Тайловая версия доступна по ссылке внизу.');
   if(mobileWhole){
-    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=geometry-update-1');
+    const {MobileGlbRenderer}=await import('./mobile-glb.js?v=glazing-1');
     renderer=new MobileGlbRenderer(canvas,report,fail);
   }else renderer=mergedMode?new MergedGlbRenderer(canvas,report,fail):useGL?new WebGLTileRenderer(canvas,report,fail):new TileRenderer(canvas,report,fail);
   renderer.state.engine=!useGL&&['trace','cascade'].includes(requestedEngine)?requestedEngine:'raster';
@@ -485,9 +485,9 @@ async function openViewer(){
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');
   const geometry=createMeasurementGeometry(()=>renderer);
   measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry});
-  if(renderer.massing){
-    const {installMassingTools}=await import('./massing-tools.js?v=2');
-    massingTools=installMassingTools(renderer,geometry);
+  if(renderer.massing && $('massing-edit')){
+    const {installMassingTools}=await import('./massing-tools.js?v=3');
+    massingTools=installMassingTools(renderer,geometry,$('massing-edit'));
   }
   distanceButton.disabled=false;areaButton.disabled=false;
   initialized=true;$('measure-scene').disabled=false;$('settings').disabled=false;$('views').disabled=false;$('area-picker').disabled=false;$('loading').hidden=true;renderer.publish(true);
