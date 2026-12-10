@@ -102,3 +102,11 @@ PY
 - Kursk GS r8 (2026-11-13): new immutable prefix `assets-kursk-splats-20261113-r8/`, 21 objects / 33,127,958 bytes. `/kursk/` selects r8 with the existing r13 GLB. Workflow validates its new manifest before deployment. Old r7 and r13 objects retained; bucket access unchanged.
 
 GS r8 deployment verified: commit `09f6acef53652fe1cbddafe11904793caa7827e1`, Pages run `43421383702` succeeded. The public route loads r8 in WebGPU merged raster; rotating the camera retains all 30,842 replacements with no console error. Proof: `docs/proof/kursk-plants-r8-pages-20261113.json`.
+
+## Екатеринбург 3 × 4 км, выпуск r8
+
+Северная граница перенесена на 1 000 м в сторону Городского пруда. Остальные три границы и начало координат сохранены. Сетка состоит из 192 ячеек по 250 м. Публичный просмотрщик использует единый `assets-ekaterinburg-r8/north.glb.gz` для WebGPU и WebGL 2. Этот GLB включает геометрию для трассировки лучей. Тайловый вариант доступен отдельно.
+
+Высоты из опубликованной правки `f3853e4` перенесены в геометрию. Для РМК получено 87 м от мощения у фасада, для «Высоцкого» 188 м от мощения у входа. Прежняя поправка `landmark-heights.json` относится к r7. Применять её поверх r8 нельзя. Материалы, положение оснований и плановые координаты этих зданий сохранены. Три проектных варианта у «Гринвича» и сервис хранения их координат оставлены без изменений.
+
+[Манифест r8 с размерами и SHA-256](../assets-ekaterinburg-3x4-r8-manifest.json). Для отката остаётся доступен выпуск r7.

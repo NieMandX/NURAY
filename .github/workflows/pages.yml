@@ -27,6 +27,7 @@ jobs:
           python3 scripts/verify_cloud.py --manifest docs/assets-spb-20261113-manifest.json
           python3 scripts/verify_cloud.py --manifest docs/assets-ekaterinburg-3km-r4-manifest.json
           python3 scripts/verify_cloud.py --manifest docs/assets-ekaterinburg-3km-r7-manifest.json
+          python3 scripts/verify_cloud.py --manifest docs/assets-ekaterinburg-3x4-r8-manifest.json
           python3 scripts/verify_delivery.py --config moscow-fidelity/web-preview/ekaterinburg/config.json
           python3 scripts/verify_delivery.py --require-cache
       - name: Restore standalone Ramenki district

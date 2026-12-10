@@ -448,10 +448,14 @@ async function openViewer(){
     const overviewElevation=mergedMode ? config.overviewElevation : tilesMidHeight(data.tiles);
     target[1]=overviewElevation;
     views.center.target=[...target];
-    views.overview=isGL?renderer.overviewCamera(target):{yaw:Math.PI/2,pitch:1.52,distance:4500,target:[...target]};
+    const [west,south,east,north]=bounds;
+    const width=east-west, depth=north-south;
+    views.overview=depth>width
+      ? {yaw:0,pitch:1.557,distance:depth*1.36,target:[...target]}
+      : isGL?renderer.overviewCamera(target):{yaw:Math.PI/2,pitch:1.52,distance:4500,target:[...target]};
     $('streaming').value=isGL&&!mobileWhole?'auto':'full';$('streaming').disabled=true;
     $('streaming').selectedOptions[0].textContent=isGL&&!mobileWhole?'Тайлы района у камеры':'Весь район';
-    $('streaming-note').textContent='Границы проекта · 3 × 3 км.';
+    $('streaming-note').textContent=`Границы проекта · ${width/1000} × ${depth/1000} км.`;
     $('tile-grid').hidden=true;
   }
   const requestedView=params.get('view')??(renderer.massing?.models.some(m=>m.key===params.get('variant'))?'massing':null);

@@ -79,7 +79,7 @@ test('mobile GLB keeps one decoder stream through an interrupted body, including
 test('Ekaterinburg WebGL uses the original full-district raster GLB from the release',()=>{
   const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
   const config=read('../ekaterinburg/config.json');
-  const manifest=read('../../../docs/assets-ekaterinburg-3km-r7-manifest.json');
+  const manifest=read('../../../docs/assets-ekaterinburg-3x4-r8-manifest.json');
   const delivery=config.assetDelivery[config.catalog];
   assert.equal(config.defaultLayout,'merged');
   assert.deepEqual(delivery.webglRaster,delivery.merged);

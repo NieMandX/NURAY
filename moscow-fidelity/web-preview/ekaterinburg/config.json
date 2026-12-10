@@ -1,91 +1,157 @@
 {
   "title": "Ekaterinburg · SSA",
-  "catalog": "assets-ekaterinburg-r7/tileset.json",
+  "catalog": "assets-ekaterinburg-r8/tileset.json",
   "assetDelivery": {
-    "assets-ekaterinburg-r7/tileset.json": {
-      "geometryUpdate": "landmark-heights.json",
+    "assets-ekaterinburg-r8/tileset.json": {
       "catalog": {
         "url": "tileset.json.gz",
         "encoding": "gzip",
-        "bytes": 2560214,
-        "sha256": "1979d0600b7f9e22104931aaee367ff21b587b48dd4d94acf9299e3bdd1cc450",
-        "decodedBytes": 11692946,
-        "decodedSha256": "c19af47f2daf94adb1107e08ca1d5f6d936f1dfdca6e533341b7b1fd827ce658",
+        "bytes": 2741156,
+        "sha256": "015ec436aa90f5b8fe60fb4f2d71e8857e8a92d0be68489e006505638978d377",
+        "decodedBytes": 12803631,
+        "decodedSha256": "f30c878c063ca60d60ab667cfd43caf6b0256fe220eaec251defb6e2183beb38",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "ddb09d77df5252e4270eb3ff3ea5c01eaa41aafe99522ed9175d738ffe3eb9b9"
+            "sha256": "3ec37532df5928b536ffc2164a73beced44add60e942ed6ade2f8b61b6e447da"
           },
           {
-            "offset": 1247339,
+            "offset": 1337810,
             "bytes": 65536,
-            "sha256": "1b1054fa76c9eccdac197cb442baef4509c430b061b587a66fe843c99582bc6e"
+            "sha256": "855926ac2784cb04798a66b98febfb4cfa04ae438825e1ebad48b8be1add424e"
           },
           {
-            "offset": 2494678,
+            "offset": 2675620,
             "bytes": 65536,
-            "sha256": "a3fee6eaaea6d98178b23ca85fccd77374fbb9ac273e2eab6e38edec1db4c9f4"
+            "sha256": "a5d26d2c15df99345639f7df7fb7438a4627d70be176a6c19adcc8ef681e9348"
           }
         ]
       },
       "merged": {
-        "url": "greenwich-site.glb.gz",
+        "url": "north.glb.gz",
         "encoding": "gzip",
-        "bytes": 357891251,
-        "sha256": "32a01f7e515169d99205f7db4e26cbfdbcc7cbfee602ed4515ac6f9d6ba6655f",
-        "decodedBytes": 1149731200,
-        "decodedSha256": "aa59e60305adec8891f5f9eda0bd0af74b06baac84a4d07252f6d9dc0042a65c",
+        "bytes": 464680821,
+        "sha256": "fb5cb51fa9f25228d1d2b5c934c33f598d1368d088b8b874ea444408fa709880",
+        "decodedBytes": 1482438756,
+        "decodedSha256": "22b786bd90be8442bb33ec491d512fea6a1315f40d353925c6791f3826855b9d",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "3aa472336805c3562516ac5348559b4fd8a52ea488335280a1a73c2956d5cff1"
+            "sha256": "e761de0583c97b28bf1ad48472863431c80c1ecd9218b4472a82e5ab0aac51d1"
           },
           {
-            "offset": 178912857,
+            "offset": 232307642,
             "bytes": 65536,
-            "sha256": "b6f6b842a870e956ad2f0177ed608b1bb4ddf5605730f39989055871861db6fb"
+            "sha256": "497841abbaae3965d5ffa5c5fddd65213602c6d39f4b1dfea60fd814853f044a"
           },
           {
-            "offset": 357825715,
+            "offset": 464615285,
             "bytes": 65536,
-            "sha256": "a80231eea7a3927cf5cd840c9d6cc04dee041b1fe5b07ef9d3a27214b973014e"
+            "sha256": "dfbf8c11903a1bf58136c14a3de3397fbfdf062ddbc8b741175428b140bad2d0"
           }
         ]
       },
       "mergedTrace": "embedded",
       "webglRaster": {
-        "url": "greenwich-site.glb.gz",
+        "url": "north.glb.gz",
         "encoding": "gzip",
-        "bytes": 357891251,
-        "sha256": "32a01f7e515169d99205f7db4e26cbfdbcc7cbfee602ed4515ac6f9d6ba6655f",
-        "decodedBytes": 1149731200,
-        "decodedSha256": "aa59e60305adec8891f5f9eda0bd0af74b06baac84a4d07252f6d9dc0042a65c",
+        "bytes": 464680821,
+        "sha256": "fb5cb51fa9f25228d1d2b5c934c33f598d1368d088b8b874ea444408fa709880",
+        "decodedBytes": 1482438756,
+        "decodedSha256": "22b786bd90be8442bb33ec491d512fea6a1315f40d353925c6791f3826855b9d",
         "rangeProofs": [
           {
             "offset": 0,
             "bytes": 65536,
-            "sha256": "3aa472336805c3562516ac5348559b4fd8a52ea488335280a1a73c2956d5cff1"
+            "sha256": "e761de0583c97b28bf1ad48472863431c80c1ecd9218b4472a82e5ab0aac51d1"
           },
           {
-            "offset": 178912857,
+            "offset": 232307642,
             "bytes": 65536,
-            "sha256": "b6f6b842a870e956ad2f0177ed608b1bb4ddf5605730f39989055871861db6fb"
+            "sha256": "497841abbaae3965d5ffa5c5fddd65213602c6d39f4b1dfea60fd814853f044a"
           },
           {
-            "offset": 357825715,
+            "offset": 464615285,
             "bytes": 65536,
-            "sha256": "a80231eea7a3927cf5cd840c9d6cc04dee041b1fe5b07ef9d3a27214b973014e"
+            "sha256": "dfbf8c11903a1bf58136c14a3de3397fbfdf062ddbc8b741175428b140bad2d0"
           }
         ]
       }
     }
   },
-  "meshPacks": {
-    "assets-ekaterinburg-r7/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r7/mesh-pack.json"
-  },
   "inspectionViews": [
+    {
+      "key": "north",
+      "label": "Городской пруд · север",
+      "camera": {
+        "yaw": -0.09,
+        "pitch": 0.89,
+        "distance": 1660,
+        "target": [
+          -533,
+          250,
+          -1830
+        ]
+      }
+    },
+    {
+      "key": "government",
+      "label": "Дом правительства",
+      "camera": {
+        "yaw": 0.7,
+        "pitch": 0.51,
+        "distance": 365,
+        "target": [
+          -884,
+          277,
+          -1507
+        ]
+      }
+    },
+    {
+      "key": "yeltsin",
+      "label": "Ельцин Центр",
+      "camera": {
+        "yaw": 1.14,
+        "pitch": 0.47,
+        "distance": 415,
+        "target": [
+          -1063,
+          264,
+          -1850
+        ]
+      }
+    },
+    {
+      "key": "divs",
+      "label": "ДИВС",
+      "camera": {
+        "yaw": 0.24,
+        "pitch": 0.45,
+        "distance": 510,
+        "target": [
+          -720,
+          259,
+          -2090
+        ]
+      }
+    },
+    {
+      "key": "temple",
+      "label": "Храм на Крови",
+      "camera": {
+        "yaw": -0.81,
+        "pitch": 0.46,
+        "distance": 325,
+        "target": [
+          32,
+          285,
+          -1802
+        ]
+      }
+    },
     {
       "key": "massing",
       "label": "Гринвич · проект",
@@ -228,7 +294,7 @@
     }
   ],
   "geography": {
-    "assets-ekaterinburg-r7/tileset.json": {
+    "assets-ekaterinburg-r8/tileset.json": {
       "latitude": 56.828297,
       "longitude": 60.608262,
       "timeZone": "Asia/Yekaterinburg",
@@ -237,17 +303,15 @@
     }
   },
   "surfaceEffects": {
-    "assets-ekaterinburg-r7/tileset.json": "assets-ekaterinburg-r7/surface-effects.json"
+    "assets-ekaterinburg-r8/tileset.json": "assets-ekaterinburg-r8/surface-effects.json"
   },
   "settingsCatalogs": {
-    "assets-ekaterinburg-r7/tileset.json": "assets-ekaterinburg-r3/tileset.json"
+    "assets-ekaterinburg-r8/tileset.json": "assets-ekaterinburg-r3/tileset.json"
   },
-  "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/",
-  "mobileAssetMirror": "https://nuray-assets-niemandx.storage.yandexcloud.net/",
   "defaultLayout": "merged",
   "overviewElevation": 250.3297576904297,
   "visibilityMetadata": {
-    "assets-ekaterinburg-r7/tileset.json": "visibility.json"
+    "assets-ekaterinburg-r8/tileset.json": "visibility.json"
   },
   "siteBuildingsToggle": true,
   "massing": {
@@ -335,5 +399,10 @@
       }
     ],
     "positionsURL": "https://functions.yandexcloud.net/d4e3st5bntfc88dtd6cr"
+  },
+  "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/",
+  "mobileAssetMirror": "https://nuray-assets-niemandx.storage.yandexcloud.net/",
+  "meshPacks": {
+    "assets-ekaterinburg-r8/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-ekaterinburg-r8/mesh-pack.json"
   }
 }
