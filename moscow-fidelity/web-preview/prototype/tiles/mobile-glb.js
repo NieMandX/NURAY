@@ -1,5 +1,5 @@
-import {WebGLTileRenderer} from './webgl-renderer.js?v=greenwich-massing-1';
-import {openMergedAsset} from './merged-asset.js?v=large-region-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=geometry-update-1';
+import {openMergedAsset} from './merged-asset.js?v=geometry-update-1';
 import {validateVisibility} from './merged-visibility.js?v=scene-layers-1';
 import {sha256} from './merged-trace.js?v=large-region-1';
 import {mobileModelResponse} from './mobile-model-response.js';
