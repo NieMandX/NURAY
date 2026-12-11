@@ -1,0 +1,50 @@
+{
+  "merged": {
+    "url": "radishcheva-glb-cf58897ad782.bin",
+    "bytes": 1032,
+    "encoding": "gzip",
+    "decodedBytes": 2696,
+    "decodedSha256": "7e0a2abf0b79eecc9450132b0ceb918871bc975869b589125daa65e1388f8127",
+    "sourceSha256": "20a47ef4e23f27f20c4f44cf0f66e823661c0c83808d8a057c06b4d8114c91a5",
+    "headerSha256": "c848221f9fdd98d3dc20e76ccddbb3d7d0aa64113b759c595f60806a12b0b978",
+    "resultSha256": "557d23d2883f167a44ae3ebb95de8f281b8df2a1134ea0413cc9e9ebd265f392"
+  },
+  "chunks": {
+    "e80e56b31c6436de00f4befb545e9f19a86a5dd57792ea85b0c353088ed5c53f": {
+      "url": "radishcheva-tile-61aa362f4eed.bin",
+      "bytes": 556,
+      "encoding": "gzip",
+      "decodedBytes": 1760,
+      "decodedSha256": "54de81f5d923e7c1c3af626a748cd64a83b131e278d0d44fd3b9df9ae6f21132",
+      "rawBytes": 614832,
+      "resultSha256": "fd6fe847e5a685c5065bde90e3f6c9380a411c125fee8c07fa46584390d49f0e",
+      "maxY": 312.9862976074219
+    },
+    "132f2d0b041f256a4ff12b51ba2570dc507739325d2165b253da620fa5055883": {
+      "url": "radishcheva-tile-3dc21c544b5d.bin",
+      "bytes": 490,
+      "encoding": "gzip",
+      "decodedBytes": 1528,
+      "decodedSha256": "e918e259cffe853f4e8037831c581968f48f613faf6e27156ef33ba20ed20b05",
+      "rawBytes": 578752,
+      "resultSha256": "2b75d4127a319ad9464440288cb89b268107c06addfcac071e7b48c9ab77b67b",
+      "maxY": 351.8467102050781
+    }
+  },
+  "heights": [
+    {
+      "source": "building:Administrative_house_1267273050416426",
+      "groundXZ": [
+        -900.347,
+        -166.831
+      ],
+      "groundY": 255.4245670115153,
+      "baseY": 255.41864013671875,
+      "oldTopY": 265.0188903808594,
+      "topY": 271.4245670115153,
+      "height": 16.0,
+      "roofRise": 6.4056766306559325,
+      "triangles": 160
+    }
+  ]
+}

@@ -78,7 +78,8 @@
             "sha256": "fbb732f3da053538c36427d1e8d7a4ea47a01c87b7adbb796a4e39eb8be36919"
           }
         ]
-      }
+      },
+      "geometryUpdate": "radishcheva-height.json"
     }
   },
   "inspectionViews": [
@@ -331,6 +332,20 @@
           35,
           279,
           -340
+        ]
+      }
+    },
+    {
+      "key": "radishcheva-16",
+      "label": "Радищева · трёхэтажный корпус",
+      "camera": {
+        "yaw": 2.91,
+        "pitch": 0.64984375,
+        "distance": 196,
+        "target": [
+          -978,
+          262,
+          -157
         ]
       }
     }
