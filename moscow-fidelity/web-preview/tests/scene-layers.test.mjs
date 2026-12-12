@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sceneLayer,layerVisible,normalizeLayers} from '../prototype/tiles/scene-layers.js';
+import {readFileSync} from 'node:fs';
+import {sceneLayer,layerVisible,normalizeLayers,massingChoices} from '../prototype/tiles/scene-layers.js';
 import {validateVisibility} from '../prototype/tiles/merged-visibility.js';
 import {mergedInstances} from '../prototype/tiles/merged-trace.js';
 import {traceScene} from '../prototype/tiles/tile-scene.js';
@@ -35,6 +36,25 @@ test('the Greenwich toggle hides only its buildings and retains the pedestrian f
  for(const name of ['land','pedestrian_path','landmark','building','building_foundation','roadbed_flat'])
    assert.equal(layerVisible({name},state),true);
  assert.equal(layerVisible({name:'greenwich-site-buildings'},normalizeLayers({})),true);
+});
+
+test('Ekaterinburg loads all proposals but only B2.2a can be selected or restored',()=>{
+  const {massing:site}=JSON.parse(readFileSync(new URL('../ekaterinburg/config.json',import.meta.url),'utf8'));
+  const models=site.models;
+  const keys=['b2','b21','b22','b22a'];
+  const options={site,models};
+  assert.equal(massingChoices(options,null,null).active,null);
+  assert.equal(massingChoices(options,'unknown',null).active,null);
+  for(const key of keys){
+    const {choices,active}=massingChoices(options,key,null);
+    assert.deepEqual(choices.map(model=>model.key),['b22a']);
+    assert.equal(active.key,'b22a');
+    assert.equal(massingChoices(options,null,key).active.key,'b22a');
+  }
+  assert.deepEqual(models.map(model=>model.key),keys);
+  const unrestricted=massingChoices({models,site:{}},'b2','b22a');
+  assert.equal(unrestricted.active.key,'b2');
+  assert.equal(unrestricted.choices.length,4);
 });
 
 test('Greenwich proposals exclude existing houses and one another in all rendering passes',()=>{

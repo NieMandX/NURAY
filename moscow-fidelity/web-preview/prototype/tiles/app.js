@@ -1,4 +1,4 @@
-import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-1';
+import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-2';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
 import {MergedGlbRenderer} from './merged-glb-renderer.js?v=glazing-1';

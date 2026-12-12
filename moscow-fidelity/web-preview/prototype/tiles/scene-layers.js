@@ -22,6 +22,21 @@ export function normalizeLayers(value){
   if(typeof value?.massing==='string' && result.siteBuildings===false)result.massing=value.massing;
   return result;
 }
+export function massingChoices({models,site},requested,saved){
+  const allowed=site.selectableVariants;
+  const choices=allowed ? models.filter(model=>allowed.includes(model.key)) : models;
+  const linked=models.find(model=>model.key===requested);
+  const selected=linked??models.find(model=>model.key===saved);
+  // Old links and remembered proposals follow the sole remaining alternative.
+  const active=selected && choices.length===1 ? choices[0] : selected;
+  return {choices,active:choices.includes(active) ? active : null};
+}
+function setVariantURL(variant){
+  const url=new URL(location.href);
+  if(variant)url.searchParams.set('variant',variant);
+  else url.searchParams.delete('variant');
+  history.replaceState(history.state,'',url);
+}
 export function installSceneLayers(renderer,catalog,apply=value=>renderer.setSceneLayers(value),hasSite=false){
   const panel=document.getElementById('scene-layers'),storageKey='nuray-scene-layers-v1:'+catalog;
   const site=document.getElementById('site-buildings');
@@ -32,7 +47,12 @@ export function installSceneLayers(renderer,catalog,apply=value=>renderer.setSce
   const controls=[],variants=[];
   if(renderer.massing){
     const requested=new URLSearchParams(location.search).get('variant');
-    for(const model of renderer.massing.models){
+    const {choices,active}=massingChoices(renderer.massing,requested,state.massing);
+    if(active){
+      state={...state,siteBuildings:false,massing:active.key};
+      if(requested && requested!==active.key)setVariantURL(active.key);
+    }
+    for(const model of choices){
       const button=document.createElement('button');
       button.type='button';
       button.dataset.variant=model.key;
@@ -49,7 +69,6 @@ export function installSceneLayers(renderer,catalog,apply=value=>renderer.setSce
         change('siteBuildings',false,active?null:model.key);
       };
       variants.push(button);
-      if(requested===model.key)state={...state,siteBuildings:false,massing:model.key};
     }
     site.after(...variants);
   }
@@ -77,12 +96,7 @@ export function installSceneLayers(renderer,catalog,apply=value=>renderer.setSce
     panel.disabled=true;if(site)site.disabled=true;sync();
     try{
       await apply(state);
-      if(variants.length && key==='siteBuildings'){
-        const url=new URL(location.href);
-        if(variant)url.searchParams.set('variant',variant);
-        else url.searchParams.delete('variant');
-        history.replaceState(history.state,'',url);
-      }
+      if(variants.length && key==='siteBuildings')setVariantURL(variant);
       try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{}
     }catch(error){
       state=previous;sync();renderer.onError(error.message);
