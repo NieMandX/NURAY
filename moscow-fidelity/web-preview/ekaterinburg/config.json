@@ -79,7 +79,7 @@
           }
         ]
       },
-      "geometryUpdate": "radishcheva-height.json"
+      "geometryUpdate": "greenwich-crossing.json"
     }
   },
   "inspectionViews": [
@@ -235,6 +235,16 @@
           255.16233,
           -148.40811090136748
         ]
+      }
+    },
+    {
+      "key": "greenwich-crossing",
+      "label": "Гринвич · подземный переход",
+      "camera": {
+        "yaw": 3.325,
+        "pitch": 0.96,
+        "distance": 124,
+        "target": [-684, 255, -229]
       }
     },
     {
