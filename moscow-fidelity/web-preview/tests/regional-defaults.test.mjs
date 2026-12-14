@@ -9,6 +9,19 @@ test('city water presets survive hosting prefixes and catalog aliases',()=>{
  assert.equal(viewerDefaults('assets-unknown/tileset.json'),VIEWER_DEFAULTS);
  assert.equal(catalogKey('https://test/a/assets-hosek-check/tileset.json'),'assets-hosek-check/tileset.json');
 });
+test('Guryanova uses only its own district and retains the Moscow rendering preset',()=>{
+ const district=JSON.parse(readFileSync(new URL('../guryanova/config.json',import.meta.url)));
+ const {catalog,assetBase,meshPacks,surfaceEffects,geography,assetDelivery}=district;
+ assert.equal(district.title,'Moscow · Guryanova · SSA');
+ assert.match(catalog,/^assets-guryanova-r\d+\/tileset\.json$/);
+ assert.equal(viewerDefaults(new URL(catalog,assetBase)),MOSCOW_DEFAULTS);
+ assert.notEqual(waterStorageKey(MOSCOW_DEFAULTS,catalog),waterStorageKey(MOSCOW_DEFAULTS,'assets-ramenki-r2/tileset.json'));
+ assert.equal(district.manualCatalogs,undefined);
+ assert.equal(new URL('mesh-pack.json',new URL(catalog,assetBase)).href,meshPacks[catalog]);
+ assert.equal(surfaceEffects[catalog],catalog.replace('tileset.json','surface-effects.json'));
+ assert.equal(assetDelivery[catalog].catalog.url,'tileset.json.gz');
+ assert.deepEqual([geography[catalog].longitude,geography[catalog].latitude],[37.718716,55.674844]);
+});
 test('fresh Moscow visit preserves the approved complete optical and rendering state',()=>{
  assert.equal(viewerDefaults('assets-moscow-10km-20261108-r1/tileset.json'),MOSCOW_DEFAULTS);
  assert.deepEqual(cleanWaterSettings({},MOSCOW_DEFAULTS.water),MOSCOW_DEFAULTS.water);

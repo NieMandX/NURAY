@@ -10,11 +10,11 @@ import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
 import {createMeasureTools} from './viewer-measure-tools.js?v=city-measure-1';
 import {createStatsPanel} from './viewer-stats.js?v=gs-16';
-import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=ramenki-1';
+import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=guryanova-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 const $=id=>document.getElementById(id),showStats=createStatsPanel();
 const project=document.querySelector('base[data-project]')?.dataset.project || new URLSearchParams(location.search).get('project');
-const fixedDistrict=project==='ramenki'||project==='ekaterinburg';
+const fixedDistrict=['ramenki','guryanova','ekaterinburg'].includes(project);
 let mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
 let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
 let canvas=$('scene'),renderer,measureTools,massingTools;

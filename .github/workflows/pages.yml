@@ -58,6 +58,10 @@ jobs:
           test -s moscow-fidelity/web-preview/ramenki/assets-ramenki-r1/validation.json
           test -s moscow-fidelity/web-preview/ramenki/assets-ramenki-r2/validation.json
           python3 scripts/build_ramenki.py --entry-only
+      - name: Verify Guryanova assets and render its standalone page
+        run: |
+          python3 scripts/verify_cloud.py --manifest docs/assets-guryanova-r1-manifest.json
+          python3 scripts/build_guryanova.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

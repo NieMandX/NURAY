@@ -30,10 +30,14 @@ const codeHash=createHash('sha256');
 for(const file of [fileURLToPath(import.meta.url),path.join(here,'transport_cache.mjs'),path.join(here,'tile_triangle_index.mjs'),path.join(here,'float32_triangle.mjs'),path.join(here,'../../web-preview/src/district/bvh.js')])codeHash.update(await fs.readFile(file));
 const cacheFolder=cacheEnabled?path.join(root,'..','.transport-cache',city.sourceSnapshot.receiptSha256,codeHash.digest('hex')):null;
 const cacheContext={bounds:city.boundsMSK,origin:city.originMSK,tileSize,columns,rows};
+// Form the grid in local metres before adding a fractional projected origin.
+// Separately rounded world endpoints can make the local span exceed 250 m.
+const localX=i=>(x0-ox)+Math.min(x1-x0,i*tileSize);
+const localZ=i=>(oy-y0)-Math.min(y1-y0,i*tileSize);
 for(let north=0;north<rows;north++)for(let east=0;east<columns;east++){
  const bounds=[x0+east*tileSize,y0+north*tileSize,Math.min(x1,x0+(east+1)*tileSize),Math.min(y1,y0+(north+1)*tileSize)];
  tiles.push({id:`${east}-${north}`,east,north,boundsMSK:bounds,
-   bounds:{min:[bounds[0]-ox,-100,oy-bounds[3]],max:[bounds[2]-ox,100,oy-bounds[1]]},chunks:[],coarseChunks:[],instances:[],fullTriangles:0,coarseTriangles:0});
+   bounds:{min:[localX(east),-100,localZ(north+1)],max:[localX(east+1),100,localZ(north)]},chunks:[],coarseChunks:[],instances:[],fullTriangles:0,coarseTriangles:0});
 }
 const assets=new Map(),sourceChunks=[],seamStats={};
 const scratch=new ArrayBuffer(32),sf=new Float32Array(scratch),su=new Uint32Array(scratch),si=new Int16Array(scratch);

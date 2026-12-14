@@ -1,0 +1,31 @@
+{
+  "title": "Moscow · Guryanova · SSA",
+  "catalog": "assets-guryanova-r1/tileset.json",
+  "assetBase": "https://storage.yandexcloud.net/nuray-assets-niemandx/",
+  "mobileAssetMirror": "https://nuray-assets-niemandx.storage.yandexcloud.net/",
+  "libraryPreview": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-guryanova-r1/library-preview.png",
+  "fenceLibraryPreview": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-guryanova-r1/fence-library-preview.png",
+  "assetDelivery": {
+    "assets-guryanova-r1/tileset.json": {
+      "catalog": {"url": "tileset.json.gz", "encoding": "gzip"}
+    }
+  },
+  "meshPacks": {
+    "assets-guryanova-r1/tileset.json": "https://storage.yandexcloud.net/nuray-assets-niemandx/assets-guryanova-r1/mesh-pack.json"
+  },
+  "surfaceEffects": {"assets-guryanova-r1/tileset.json": "assets-guryanova-r1/surface-effects.json"},
+  "geography": {
+    "assets-guryanova-r1/tileset.json": {
+      "latitude": 55.674844,
+      "longitude": 37.718716,
+      "timeZone": "Europe/Moscow",
+      "utcOffset": 3,
+      "label": "Москва · Гурьянова"
+    }
+  },
+  "inspectionViews": [
+    {"key": "guryanova-83", "label": "Гурьянова, 83", "camera": {"yaw": -1.32, "pitch": 0.56, "distance": 125, "target": [0, 127, 0]}},
+    {"key": "pier-west", "label": "Западный причал", "camera": {"yaw": 1.65, "pitch": 0.5, "distance": 83, "target": [-1109, 121, -1229]}},
+    {"key": "pier-east", "label": "Восточный причал", "camera": {"yaw": -1.82, "pitch": 0.48, "distance": 114, "target": [-296, 118, -991]}}
+  ]
+}

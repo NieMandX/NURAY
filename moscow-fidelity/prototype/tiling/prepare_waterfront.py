@@ -4,7 +4,7 @@ from pathlib import Path
 import ijson
 import numpy as np
 import shapely as sh
-from waterfront import install,DEPTH,MATERIAL,TEXTURE
+from waterfront import install,DEPTH,MATERIAL,TEXTURE,floating_mask
 from flat_roofs import read_faces
 from prepare_cemetery_cover import save,digest,raw
 from object_geometry import export_glb
@@ -44,7 +44,7 @@ def verify_revision(root,city,scene):
     network=sh.from_wkb((root/'canonical/full/water-network.wkb').read_bytes())
     sh.prepare(network)
     assert sh.from_wkb((root/'canonical/full/water-bank-domain.wkb').read_bytes()).is_valid
-    canonical={};areas={};errors={};preserved=lowered=0
+    canonical={};areas={};errors={};preserved=lowered=floating=0
     for c in scene['chunks']:
         if c['id'] not in changed:
             assert c==old['chunks'][c['id']]
@@ -58,8 +58,17 @@ def verify_revision(root,city,scene):
         d=q[:,:,1]-p[:,:,1];is_lowered=np.isclose(d,DEPTH,atol=2e-6).all(1);unchanged=(d==0).all(1)
         assert (is_lowered|unchanged).all()
         center=q.mean(1);selected=sh.covers(network,sh.points(np.column_stack([center[:,0]+scene['origin'][0],scene['origin'][1]-center[:,2]])))
+        if c.get('category')=='landmark':
+            expected=floating_mask(old['chunks'][c['id']],before[:,0,6] & 0x7fffffff,old['materials'],selected)
+            assert np.array_equal(expected,is_lowered)
+            for span in c['sourceObjectRanges']:
+                flags=is_lowered[span['first']:span['first']+span['count']]
+                assert flags.all() or not flags.any(), 'Split floating object'
+            floating+=int(is_lowered.sum())
+            continue
         assert np.array_equal(selected,is_lowered)
         lowered+=int(is_lowered.sum());preserved+=int(unchanged.sum())
+    assert floating==scene['waterfront']['stats'].get('floatingTriangles',0)
     banks=np.load(root/'canonical/full/water-bank-segments.npz');a=banks['a'];b=banks['b'];bounds=patch['boundsMSK']
     for axis,edge in [(0,bounds[0]),(0,bounds[2]),(1,bounds[1]),(1,bounds[3])]:
         assert not ((abs(a[:,axis]-edge)<2e-5)&(abs(b[:,axis]-edge)<2e-5)).any()
@@ -127,7 +136,7 @@ def main():
         # a failure before the patch was saved may already have lowered them.
         scene=json.loads((base/'canonical/full/scene.json').read_text());metadata=json.loads((base/'canonical/transport-metadata.json').read_text());report=json.loads((base/'canonical/validation.json').read_text())
         for c in scene['chunks']:
-            if c.get('category',c['name'])=='water':shutil.copyfile(base/'canonical/full'/Path(c['file']).name,folder/Path(c['file']).name)
+            if c.get('category',c['name']) in ('water','landmark'):shutil.copyfile(base/'canonical/full'/Path(c['file']).name,folder/Path(c['file']).name)
         features=json.loads(args.source_input.read_text()) if args.source_input else [r for r in rows(base/'canonical/urban-model.json.gz','features') if r.get('layer') in {'Water_area','Water_line','Bridge_area','Pier_quarter'}]
         water=json.loads(args.water_input.read_text()) if args.water_input else [r for r in rows(base/'objects.json.gz','surfaces') if r.get('kind')=='water']
         save(root/'waterfront-source-input.json',features);save(root/'waterfront-water-input.json',water)

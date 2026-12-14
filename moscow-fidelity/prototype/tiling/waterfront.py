@@ -197,13 +197,34 @@ def make_texture(folder):
     return install_texture(folder)
 
 
-def lower_chunk(folder,c,network,origin):
+def floating_mask(chunk, face_materials, materials, over_water):
+    """Keep the original draft and the dock/ship relationship, including ramps.
+
+    A floating asset is selected as a whole by source range. A building or a
+    bridge is never classified as a floating asset by a spatial overlap alone.
+    """
+    selected=np.zeros(len(over_water),dtype=bool)
+    if chunk.get('category')!='landmark':return selected
+    for owner in chunk.get('sourceObjectRanges',[]):
+        span=slice(owner['first'],owner['first']+owner['count'])
+        names={materials[i]['name'].lower().split('.')[0] for i in np.unique(face_materials[span])}
+        if not names or not all(n=='electricship' or n.startswith('prichald_') for n in names):
+            continue
+        if over_water[span].mean()>=.95:
+            selected[span]=True
+    return selected
+
+
+def lower_chunk(folder,c,network,origin,materials=None):
     sh.prepare(network)
     path=Path(folder)/Path(c['file']).name;data=gzip.decompress(path.read_bytes())
     words=np.frombuffer(data[:c['vertexBytes']],'<u4').reshape(-1,8).copy();indices=np.frombuffer(data[c['vertexBytes']:],'<u4').reshape(-1,3)
     pos=words.view('<f4')[:,:3];center=pos[indices].astype(float).mean(1)
     xy=np.column_stack([center[:,0]+origin[0],origin[1]-center[:,2]])
     mask=sh.covers(network,sh.points(xy))
+    if c.get('category')=='landmark':
+        mask=floating_mask(c,words[indices[:,0],6] & 0x7fffffff,materials,mask)
+        if not mask.any():return mask
     # Separate shared vertices if a boundary contacts preserved water.
     selected_ids=np.unique(indices[mask]);other_ids=np.unique(indices[~mask]);shared=np.intersect1d(selected_ids,other_ids)
     if len(shared):
@@ -254,8 +275,14 @@ def install(features,water_rows,ground_rows,scene,folder,bounds,bank_cache_key=N
     (folder/'water-bridge-spans.wkb').write_bytes(sh.to_wkb(spans))
     if banks:np.savez_compressed(folder/'water-bank-segments.npz',**banks)
     stats.update(bank_stats,loweredSurfaceCells=int(selected.sum()),preservedSurfaceCells=int((~selected).sum()),selectedAreaM2=domain.area,visibleWaterComponents=len(polygons(domain)))
-    changed=[];lowered=0;preserved=0
+    changed=[];lowered=0;preserved=0;floating=0
     for c in scene['chunks']:
+        if c.get('category')=='landmark' and c.get('sourceObjectRanges'):
+            moved=lower_chunk(folder,c,network,scene['origin'],scene['materials'])
+            if moved.any():
+                changed.append(c['id'])
+                floating+=int(moved.sum())
+            continue
         if c.get('category',c['name'])!='water':continue
         mask=lower_chunk(folder,c,network,scene['origin']);changed.append(c['id']);lowered+=int(mask.sum());preserved+=int((~mask).sum())
     added_surfaces=[]
@@ -283,6 +310,7 @@ def install(features,water_rows,ground_rows,scene,folder,bounds,bank_cache_key=N
     scene['instances'].append(dict(mesh=cid,matrix=[1,0,0,0,0,1,0,0,0,0,1,0]));changed.append(cid)
     for key in ('uniqueTriangles','expandedTriangles'):scene['stats'][key]+=mesh['triangles']
     stats.update(loweredWaterTriangles=lowered,preservedWaterTriangles=preserved,bankTriangles=mesh['triangles'])
+    if floating:stats['floatingTriangles']=floating
     scene['waterfront']=dict(policy=POLICY,stats=stats,material=mid,finish=dict(policy=FINISH_POLICY,stats=finish_stats if banks is not None else {}))
     updates=[dict(id=r['id'],heightPlane=[*r['heightPlane'][:2],r['heightPlane'][2]-DEPTH],waterfrontDepthM=DEPTH) for r,keep in zip(water_rows,selected) if keep]
     return dict(changedChunks=changed,surfaces=updates,newSurfaces=added_surfaces,waterfront=scene['waterfront'])

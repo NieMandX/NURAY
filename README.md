@@ -6,6 +6,7 @@
 
 - [Ekaterinburg · SSA](https://niemandx.github.io/NURAY/ekaterinburg/) · 3 × 4 км · [файлы сцены в Яндекс Облаке](docs/assets-ekaterinburg-3x4-r10-manifest.json)
 - [Moscow · Ramenki · SSA](https://niemandx.github.io/NURAY/ramenki/) · [исходники и границы района](docs/knowledge/RAMENKI.md)
+- [Moscow · Guryanova · SSA](https://niemandx.github.io/NURAY/guryanova/) · 3 × 3 км · [центр и состав сцены](docs/knowledge/GURYANOVA.md)
 - [Северный намыв · сравнение двух сплатов](https://niemandx.github.io/NURAY/severny-namyv/)
 - [Курск · радиус 3 км](https://niemandx.github.io/NURAY/kursk/)
 - [Открыть viewer](https://niemandx.github.io/NURAY/)
