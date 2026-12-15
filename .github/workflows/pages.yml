@@ -62,6 +62,10 @@ jobs:
         run: |
           python3 scripts/verify_cloud.py --manifest docs/assets-guryanova-r1-manifest.json
           python3 scripts/build_guryanova.py
+      - name: Install consent-based analytics on published viewers
+        run: |
+          python3 scripts/build_analytics.py
+          node --test scripts/analytics/*.test.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
