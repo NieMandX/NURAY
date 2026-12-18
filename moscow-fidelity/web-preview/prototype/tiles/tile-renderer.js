@@ -96,6 +96,7 @@ export class TileRenderer extends DistrictRenderer {
     let entry=this.meshCache.get(id);
     if(entry){entry.used=performance.now();this.streamStats.cacheHits++;return entry.mesh;}
     const c=this.assets.get(id);
+    compressed??=this.localMeshBytes?.get(c.sha256);
     if(compressed===undefined){compressed=await meshBytes(c.file,this.base,this.meshPack,this.mobileAssetFetch);this.streamStats.downloadBytes+=compressed.byteLength;this.streamStats.requests++;}
     const raw=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const total=c.vertexBytes+c.indexBytes+c.nodeBytes+c.lineageBytes;
@@ -119,7 +120,7 @@ export class TileRenderer extends DistrictRenderer {
     for(const id of ids){
       const model=this.assets.get(id);
       if(model.massingKey){await consume(id,model);completed++;continue;}
-      if(this.meshCache.has(id)){await accept(id);continue;}
+      if(this.meshCache.has(id)||this.localMeshBytes?.has(model.sha256)){await accept(id);continue;}
       const file=this.assets.get(id).file;
       if(!byFile.has(file))byFile.set(file,[]);byFile.get(file).push(id);
     }

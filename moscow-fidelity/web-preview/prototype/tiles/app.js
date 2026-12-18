@@ -2,9 +2,9 @@ import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-2';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
 import {MergedGlbRenderer} from './merged-glb-renderer.js?v=glazing-1';
-import {TileRenderer} from './tile-renderer.js?v=glazing-1';
+import {TileRenderer} from './tile-renderer.js?v=moscow-city-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=glazing-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=moscow-city-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
@@ -312,12 +312,16 @@ async function openViewer(){
     const model=mobileWhole?renderer.assetDelivery.webglRaster:mergedMode?renderer.assetDelivery.merged:null;
     await installGeometryUpdate(renderer,new URL(renderer.assetDelivery.geometryUpdate,configURL),model);
   }
+  const cityTowers=!mergedMode && config.catalog==='assets-moscow-10km-20261108-r1/tileset.json'
+    ? await (await import('./moscow-city/buildings.js?v=city-1')).prepareBuildings(renderer,config.catalog)
+    : null;
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
     renderer.manualTiles=areaTileIds(renderer.tileset.manualAreas);
     await hydrateAreas(renderer,renderer.manualTiles);
   }
+  await cityTowers?.();
   if(mobileWhole){
     $('model-link').href=renderer.modelURL.href;$('model-link').textContent='Исходная модель · GLB gzip';
   }else if(mergedMode&&renderer.modelURL){
@@ -462,6 +466,19 @@ async function openViewer(){
   if(manualMode){
     for(const b of document.querySelectorAll('[data-view]'))if(b.dataset.view!=='overview')b.hidden=true;
     const b=document.createElement('button');b.dataset.view='selected-site';b.textContent='Начальный участок · ближе';$('views').append(b);
+  }
+  if(cityTowers){
+    const cityViews=[
+      ['moscow-city','Москва-Сити · три башни',-2.84,.32,735,[587,146,-1330]],
+      ['city-panorama','Панорама Сити',2.93,.36,825,[585,150,-1310]],
+      ['city-top','Сити сверху',-2.67646,.905,758,[593,88,-1382]]
+    ];
+    const group=document.createElement('div');group.className='views';
+    for(const [key,label,yaw,pitch,distance,target] of cityViews){
+      views[key]={yaw,pitch,distance,target};
+      const b=document.createElement('button');b.dataset.view=key;b.textContent=label;group.append(b);
+    }
+    $('views').append(group);
   }
   const initialView=Object.hasOwn(views,requestedView)?requestedView:(isGL&&!manualMode&&!fixedDistrict?'center':'overview');
   renderer.camera=structuredClone(views[initialView]);
