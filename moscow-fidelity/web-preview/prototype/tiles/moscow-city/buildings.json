@@ -1,0 +1,489 @@
+{
+  "catalog": "assets-moscow-10km-20261108-r1/tileset.json",
+  "materialOffset": 390,
+  "origin": [
+    2125,
+    8070,
+    145
+  ],
+  "materials": [
+    {
+      "name": "City_ONE_Glass",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.24,
+      "metallic": 0.46,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": "ONE_Glass-1d218cfde0.png",
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_TWO_Glass",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.21,
+      "metallic": 0.5,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": "TWO_Glass-082129dd59.png",
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_TREE_Glass",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.27,
+      "metallic": 0.32,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": "TREE_Glass-ac87fd931a.png",
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_Lobby",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.27,
+      "metallic": 0.35,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": "Lobby-b1487ba9ca.png",
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_TWO_Crown",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.29,
+      "metallic": 0.55,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": "TWO_Crown-c48163f52a.png",
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_ONE_Shell",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.26,
+      "metallic": 0.47,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": "ONE_Shell-e6688cb04e.png",
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_Trim",
+      "color": [
+        0.78,
+        0.74,
+        0.66
+      ],
+      "roughness": 0.34,
+      "metallic": 0.29,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": null,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_Base",
+      "color": [
+        0.16,
+        0.19,
+        0.22
+      ],
+      "roughness": 0.72,
+      "metallic": 0.05,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": null,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_Roof",
+      "color": [
+        0.32,
+        0.37,
+        0.4
+      ],
+      "roughness": 0.46,
+      "metallic": 0.28,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": null,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "City_Podium",
+      "color": [
+        0.45,
+        0.43,
+        0.39
+      ],
+      "roughness": 0.33,
+      "metallic": 0.26,
+      "ior": 1.5,
+      "kind": 1,
+      "texture": null,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    }
+  ],
+  "replacements": {
+    "21ab83cbfa0285feb006fafe30ef6ad0f0f6342f64dfbf9fa2cf41061b9ee004": {
+      "file": "ee1551e6e1c4e0db6d1e0295.bin.gz",
+      "sha256": "ee1551e6e1c4e0db6d1e0295093d77858ecdecfff1418dcf5637b6d9b98bfe28",
+      "downloadBytes": 31804,
+      "vertexCount": 2447,
+      "vertexBytes": 78304,
+      "indexBytes": 17388,
+      "nodeBytes": 16352,
+      "lineageBytes": 5796,
+      "nodeCount": 511,
+      "triangles": 1449,
+      "bounds": {
+        "min": [
+          250.0,
+          -16.258586883544922,
+          -1430.0
+        ],
+        "max": [
+          469.88330078125,
+          12.150802612304688,
+          -1180.0
+        ]
+      }
+    },
+    "9a02aedf58d47a3407c5478dcadc81c7d9a6cd90e92d737d5dadb52809dd3812": {
+      "file": "0705dfc15047757fb370e2db.bin.gz",
+      "sha256": "0705dfc15047757fb370e2db6f588b03a34e7133278f06cd3b832c820b2abc99",
+      "downloadBytes": 15365,
+      "vertexCount": 878,
+      "vertexBytes": 28096,
+      "indexBytes": 7320,
+      "nodeBytes": 8160,
+      "lineageBytes": 2440,
+      "nodeCount": 255,
+      "triangles": 610,
+      "bounds": {
+        "min": [
+          500.0,
+          -18.763999938964844,
+          -1362.830078125
+        ],
+        "max": [
+          723.5549926757812,
+          -16.31161117553711,
+          -1180.0
+        ]
+      }
+    },
+    "6e769e3198cedf73dccf677efaf98859acefeb9f4c9f4cd3c864c0535b350210": {
+      "file": "c361a7aa2553d64c7d05ba72.bin.gz",
+      "sha256": "c361a7aa2553d64c7d05ba724e9ec3df6d2853f4cd6cb188f4b773f583faa3a1",
+      "downloadBytes": 13394,
+      "vertexCount": 1032,
+      "vertexBytes": 33024,
+      "indexBytes": 7416,
+      "nodeBytes": 8160,
+      "lineageBytes": 2472,
+      "nodeCount": 255,
+      "triangles": 618,
+      "bounds": {
+        "min": [
+          618.8349609375,
+          -18.393436431884766,
+          -1364.23046875
+        ],
+        "max": [
+          750.0,
+          12.20709228515625,
+          -1180.0
+        ]
+      }
+    },
+    "a5f14a4582e3bf2dd7d63ab5f7f0d65a65626cb1cb2085044bc696d45cd82b2e": {
+      "file": "518665bc95f00891263db3d2.bin.gz",
+      "sha256": "518665bc95f00891263db3d2e2930a976157bed513b2e7e95b244e7ff50b6f9a",
+      "downloadBytes": 43971,
+      "vertexCount": 2726,
+      "vertexBytes": 87232,
+      "indexBytes": 23088,
+      "nodeBytes": 16352,
+      "lineageBytes": 7696,
+      "nodeCount": 511,
+      "triangles": 1924,
+      "bounds": {
+        "min": [
+          500.0,
+          -16.559091567993164,
+          -1680.0
+        ],
+        "max": [
+          750.0,
+          -12.641608238220215,
+          -1455.1708984375
+        ]
+      }
+    },
+    "d456144fbb16731a60170f3d710c47112907b5ba231df5c53845040054979725": {
+      "file": "82ef8a53c760691d95bfe341.bin.gz",
+      "sha256": "82ef8a53c760691d95bfe34100ff319f776252295b05beb97db4b61a6a1ecbe3",
+      "downloadBytes": 99678,
+      "vertexCount": 7897,
+      "vertexBytes": 252704,
+      "indexBytes": 56676,
+      "nodeBytes": 65504,
+      "lineageBytes": 18892,
+      "nodeCount": 2047,
+      "triangles": 4723,
+      "bounds": {
+        "min": [
+          500.0,
+          -16.050268173217773,
+          -1680.0
+        ],
+        "max": [
+          750.0,
+          50.37517547607422,
+          -1455.1708984375
+        ]
+      }
+    },
+    "b06d70cb12c9630aac5fff769ee8409091ad0b87eba138942f4724c8f3ef730e": {
+      "file": "a58e669c7cad0e811aa90888.bin.gz",
+      "sha256": "a58e669c7cad0e811aa9088885dada2e5bd11b7ad9ca390ae16e3fe01709bbcd",
+      "downloadBytes": 4373,
+      "vertexCount": 230,
+      "vertexBytes": 7360,
+      "indexBytes": 2568,
+      "nodeBytes": 2016,
+      "lineageBytes": 856,
+      "nodeCount": 63,
+      "triangles": 214,
+      "bounds": {
+        "min": [
+          866.6284790039062,
+          -20.3035831451416,
+          -1339.250244140625
+        ],
+        "max": [
+          968.236083984375,
+          -16.73033905029297,
+          -1190.4169921875
+        ]
+      }
+    },
+    "8fe0da8f97499c330edccec2dc789cde1f5b196bc137700b0d8c0b494630ffd8": {
+      "file": "c382271bf2a32fa202d2b42a.bin.gz",
+      "sha256": "c382271bf2a32fa202d2b42a9572fac910fcd6a06d54d2699207f922d3f51879",
+      "downloadBytes": 5761,
+      "vertexCount": 453,
+      "vertexBytes": 14496,
+      "indexBytes": 3300,
+      "nodeBytes": 3232,
+      "lineageBytes": 1100,
+      "nodeCount": 101,
+      "triangles": 275,
+      "bounds": {
+        "min": [
+          750.0,
+          -18.4864501953125,
+          -1368.59375
+        ],
+        "max": [
+          968.236083984375,
+          -2.8884828090667725,
+          -1180.0
+        ]
+      }
+    },
+    "8af46fb2dc62762c9e71607c4a35af87543ecb93d955d762ca9d7c51689c2693": {
+      "file": "b9443c37443dfc8eb9057fdd.bin.gz",
+      "sha256": "b9443c37443dfc8eb9057fdde39a71d5d00c61ed7fd64049ac34732c859f8a8a",
+      "downloadBytes": 36118,
+      "vertexCount": 2061,
+      "vertexBytes": 65952,
+      "indexBytes": 18672,
+      "nodeBytes": 16352,
+      "lineageBytes": 6224,
+      "nodeCount": 511,
+      "triangles": 1556,
+      "bounds": {
+        "min": [
+          750.0,
+          -17.706315994262695,
+          -1680.0
+        ],
+        "max": [
+          1000.0,
+          -12.821317672729492,
+          -1448.203125
+        ]
+      }
+    },
+    "cc265a11c7da8ea663568363841a671cb9923f793b0cfa544505cc9727402766": {
+      "file": "a20716b7cc8fb9c90328b286.bin.gz",
+      "sha256": "a20716b7cc8fb9c90328b2863fa469e42414cc0aaf64e70fe4088ed9eed96b9e",
+      "downloadBytes": 93164,
+      "vertexCount": 7469,
+      "vertexBytes": 239008,
+      "indexBytes": 53052,
+      "nodeBytes": 53536,
+      "lineageBytes": 17684,
+      "nodeCount": 1673,
+      "triangles": 4421,
+      "bounds": {
+        "min": [
+          750.0,
+          -18.599828720092773,
+          -1680.0
+        ],
+        "max": [
+          1000.0,
+          47.46737289428711,
+          -1437.650634765625
+        ]
+      }
+    }
+  },
+  "towers": [
+    {
+      "file": "d6c50aa991800a2896da4e53.bin.gz",
+      "sha256": "d6c50aa991800a2896da4e536db329b519374ca616bab10979cf06223c4ad84a",
+      "downloadBytes": 315433,
+      "vertexCount": 10284,
+      "vertexBytes": 329088,
+      "indexBytes": 197472,
+      "nodeBytes": 135648,
+      "lineageBytes": 65824,
+      "nodeCount": 4239,
+      "triangles": 16456,
+      "bounds": {
+        "min": [
+          413.072998046875,
+          -56.90999984741211,
+          -1376.326416015625
+        ],
+        "max": [
+          557.79443359375,
+          366.29547119140625,
+          -1283.6251220703125
+        ]
+      },
+      "id": "city-towers:ONE",
+      "name": "ONE",
+      "category": "landmark",
+      "objectGeometry": true,
+      "instanced": false,
+      "sourceChunk": 90001,
+      "format": "nuray-tile-mesh-v1",
+      "anchor": [
+        484.248,
+        -16.91,
+        -1332.211
+      ]
+    },
+    {
+      "file": "2a13facd50f33de3fa06e5c7.bin.gz",
+      "sha256": "2a13facd50f33de3fa06e5c76fdddc87bcbb882ed10cc444f201d6ef086bc635",
+      "downloadBytes": 32594,
+      "vertexCount": 2292,
+      "vertexBytes": 73344,
+      "indexBytes": 14136,
+      "nodeBytes": 16352,
+      "lineageBytes": 4712,
+      "nodeCount": 511,
+      "triangles": 1178,
+      "bounds": {
+        "min": [
+          600.23681640625,
+          -21.166004180908203,
+          -1446.52685546875
+        ],
+        "max": [
+          687.5477905273438,
+          219.91433715820312,
+          -1364.927490234375
+        ]
+      },
+      "id": "city-towers:TWO",
+      "name": "Sezar Tower",
+      "category": "landmark",
+      "objectGeometry": true,
+      "instanced": false,
+      "sourceChunk": 90002,
+      "format": "nuray-tile-mesh-v1",
+      "anchor": [
+        644.967,
+        -16.66,
+        -1407.383
+      ]
+    },
+    {
+      "file": "44dd506f355d6a558f06f5ec.bin.gz",
+      "sha256": "44dd506f355d6a558f06f5ec70610727eaf40f01eef8633b39d34717e42ef253",
+      "downloadBytes": 80473,
+      "vertexCount": 5453,
+      "vertexBytes": 174496,
+      "indexBytes": 40668,
+      "nodeBytes": 32736,
+      "lineageBytes": 13556,
+      "nodeCount": 1023,
+      "triangles": 3389,
+      "bounds": {
+        "min": [
+          675.357177734375,
+          -19.740047454833984,
+          -1487.0081787109375
+        ],
+        "max": [
+          773.8027954101562,
+          320.1119689941406,
+          -1410.0377197265625
+        ]
+      },
+      "id": "city-towers:TREE",
+      "name": "Dom Dau",
+      "category": "landmark",
+      "objectGeometry": true,
+      "instanced": false,
+      "sourceChunk": 90003,
+      "format": "nuray-tile-mesh-v1",
+      "anchor": [
+        724.58,
+        -14.74,
+        -1448.523
+      ]
+    }
+  ]
+}
