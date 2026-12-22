@@ -318,6 +318,9 @@ async function openViewer(){
   const landmarks=cityTowers
     ? await (await import('./city-landmarks.js?v=1')).prepareLandmarks(renderer,config.catalog)
     : null;
+  const riverfront=landmarks
+    ? await (await import('./riverfront.js?v=1')).prepareRiverfront(renderer,config.catalog)
+    : null;
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
@@ -330,6 +333,7 @@ async function openViewer(){
     await loadSite(renderer,config.catalog);
   }
   await landmarks?.();
+  await riverfront?.();
   if(mobileWhole){
     $('model-link').href=renderer.modelURL.href;$('model-link').textContent='Исходная модель · GLB gzip';
   }else if(mergedMode&&renderer.modelURL){
@@ -477,6 +481,12 @@ async function openViewer(){
   }
   if(cityTowers){
     const cityViews=[
+      ['nc-russia','НЦ «Россия» · с реки',.52,.38,554,[856,-1,-1276]],
+      ['nc-park','НЦ «Россия» · парк',-1.10,.48,347,[841,-3,-1226]],
+      ['nc-square','НЦ «Россия» · амфитеатр',-1.10,.105,162,[896,-7,-1183]],
+      ['kutuzovsky-14','Кутузовский, 14 · с реки',-1.93,.285,514,[1370,98,-1020]],
+      ['kutuzovsky-garden','Кутузовский, 14 · двор',.53,.81,382,[1360,22,-1014]],
+      ['two-banks','Оба берега · Сити',1.22,.58,1195,[1092,61,-1186]],
       ['icity','iCITY · панорама',-1.10,.42,512,[-117,106,-1701]],
       ['icity-park','iCITY · атриум',-1.49,.68,217,[-129,17,-1704]],
       ['icity-time','iCITY · Time Tower',.045,.30,263,[-101,62,-1673]],

@@ -1,0 +1,1247 @@
+{
+  "catalog": "assets-moscow-10km-20261108-r1/tileset.json",
+  "origin": [
+    2125,
+    8070,
+    145
+  ],
+  "materials": [
+    {
+      "name": "NC_Bark",
+      "color": [
+        0.16,
+        0.087,
+        0.038
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Leaf",
+      "color": [
+        0.112,
+        0.229,
+        0.078
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Pine",
+      "color": [
+        0.048,
+        0.126,
+        0.069
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Mint",
+      "color": [
+        0.226,
+        0.347,
+        0.127
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Olive",
+      "color": [
+        0.18,
+        0.272,
+        0.07
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Meadow",
+      "color": [
+        0.157,
+        0.298,
+        0.117
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Lawn",
+      "color": [
+        0.122,
+        0.234,
+        0.096
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Hedge",
+      "color": [
+        0.067,
+        0.172,
+        0.07
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Lime",
+      "color": [
+        0.353,
+        0.401,
+        0.139
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Pavers",
+      "color": [
+        0.47,
+        0.461,
+        0.422
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Curb",
+      "color": [
+        0.62,
+        0.592,
+        0.51
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Stone",
+      "color": [
+        0.316,
+        0.319,
+        0.298
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Oak",
+      "color": [
+        0.435,
+        0.235,
+        0.093
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Pearl",
+      "color": [
+        0.75,
+        0.739,
+        0.692
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Steel",
+      "color": [
+        0.245,
+        0.244,
+        0.22
+      ],
+      "roughness": 0.32,
+      "metallic": 0.52,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Lake",
+      "color": [
+        0.054,
+        0.211,
+        0.242
+      ],
+      "roughness": 0.13,
+      "metallic": 0.53,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Bronze",
+      "color": [
+        0.55,
+        0.326,
+        0.127
+      ],
+      "roughness": 0.32,
+      "metallic": 0.59,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Window",
+      "color": [
+        0.072,
+        0.128,
+        0.16
+      ],
+      "roughness": 0.21,
+      "metallic": 0.47,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Snow",
+      "color": [
+        0.797,
+        0.788,
+        0.763
+      ],
+      "roughness": 0.36,
+      "metallic": 0.18,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Satin",
+      "color": [
+        0.592,
+        0.576,
+        0.546
+      ],
+      "roughness": 0.38,
+      "metallic": 0.21,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Frit",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "texture": "NC_Lace.png",
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Glazing",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.214,
+      "metallic": 0.47,
+      "texture": "NC_Frit.png",
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "NC_Silk",
+      "color": [
+        0.735,
+        0.705,
+        0.651
+      ],
+      "roughness": 0.41,
+      "metallic": 0.138,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Bark",
+      "color": [
+        0.16,
+        0.087,
+        0.038
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Leaf",
+      "color": [
+        0.112,
+        0.229,
+        0.078
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Pine",
+      "color": [
+        0.048,
+        0.126,
+        0.069
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Mint",
+      "color": [
+        0.226,
+        0.347,
+        0.127
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Olive",
+      "color": [
+        0.18,
+        0.272,
+        0.07
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Meadow",
+      "color": [
+        0.157,
+        0.298,
+        0.117
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Lawn",
+      "color": [
+        0.122,
+        0.234,
+        0.096
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Hedge",
+      "color": [
+        0.067,
+        0.172,
+        0.07
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Lime",
+      "color": [
+        0.353,
+        0.401,
+        0.139
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Pavers",
+      "color": [
+        0.47,
+        0.461,
+        0.422
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Curb",
+      "color": [
+        0.62,
+        0.592,
+        0.51
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Stone",
+      "color": [
+        0.316,
+        0.319,
+        0.298
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Oak",
+      "color": [
+        0.435,
+        0.235,
+        0.093
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Pearl",
+      "color": [
+        0.75,
+        0.739,
+        0.692
+      ],
+      "roughness": 0.72,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Steel",
+      "color": [
+        0.245,
+        0.244,
+        0.22
+      ],
+      "roughness": 0.32,
+      "metallic": 0.52,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Lake",
+      "color": [
+        0.054,
+        0.211,
+        0.242
+      ],
+      "roughness": 0.13,
+      "metallic": 0.53,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Bronze",
+      "color": [
+        0.55,
+        0.326,
+        0.127
+      ],
+      "roughness": 0.32,
+      "metallic": 0.59,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Window",
+      "color": [
+        0.072,
+        0.128,
+        0.16
+      ],
+      "roughness": 0.21,
+      "metallic": 0.47,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Curtain",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.195,
+      "metallic": 0.48,
+      "texture": "KT_Glass.png",
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Silver",
+      "color": [
+        0.56,
+        0.576,
+        0.574
+      ],
+      "roughness": 0.294,
+      "metallic": 0.51,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "KT_Soffit",
+      "color": [
+        0.234,
+        0.23,
+        0.198
+      ],
+      "roughness": 0.45,
+      "metallic": 0.22,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    }
+  ],
+  "materialOffset": 428,
+  "chunks": [
+    {
+      "id": "city-towers:NC",
+      "name": "НЦ «Россия»",
+      "tileId": "23-25",
+      "category": "landmark",
+      "instanced": false,
+      "objectGeometry": true,
+      "sourceChunk": 90006,
+      "file": "riverfront/a1d8b130bd97e5fa4acc2106afb825fdcdd9c1d15ce93378d8dba720337bbd70.bin.gz",
+      "sha256": "a1d8b130bd97e5fa4acc2106afb825fdcdd9c1d15ce93378d8dba720337bbd70",
+      "downloadBytes": 1223897,
+      "vertexCount": 82130,
+      "vertexBytes": 2628160,
+      "indexBytes": 596436,
+      "nodeBytes": 524256,
+      "lineageBytes": 198812,
+      "nodeCount": 16383,
+      "triangles": 49703,
+      "bounds": {
+        "min": [
+          617.2413940429688,
+          -24.20403289794922,
+          -1507.586181640625
+        ],
+        "max": [
+          1066.8966064453125,
+          32.900001525878906,
+          -1003.4483032226562
+        ]
+      },
+      "format": "nuray-tile-mesh-v1",
+      "offset": 0,
+      "anchor": [
+        879.3103448275863,
+        -18.1,
+        -1273.7931034482758
+      ]
+    },
+    {
+      "id": "city-towers:KT",
+      "name": "Кутузовский, 14",
+      "tileId": "25-24",
+      "category": "landmark",
+      "instanced": false,
+      "objectGeometry": true,
+      "sourceChunk": 90007,
+      "file": "riverfront/39d102881922a78fd4673a689a48b0d4a6cc9645115359d0178d4a9ffbb64259.bin.gz",
+      "sha256": "39d102881922a78fd4673a689a48b0d4a6cc9645115359d0178d4a9ffbb64259",
+      "downloadBytes": 1010327,
+      "vertexCount": 73429,
+      "vertexBytes": 2349728,
+      "indexBytes": 503664,
+      "nodeBytes": 524256,
+      "lineageBytes": 167888,
+      "nodeCount": 16383,
+      "triangles": 41972,
+      "bounds": {
+        "min": [
+          1222.2210693359375,
+          -17.770000457763672,
+          -1166.9609375
+        ],
+        "max": [
+          1522.688720703125,
+          243.22999572753906,
+          -877.2883911132812
+        ]
+      },
+      "format": "nuray-tile-mesh-v1",
+      "offset": 1223897,
+      "anchor": [
+        1370.0,
+        -6.77,
+        -1020.0
+      ]
+    }
+  ],
+  "retire": {
+    "22-24:0": {
+      "source": "d5073f9c3f134c9ebf3ab061bf0d0ce2f58565f271f8032959cfe504d0db919b",
+      "result": "ef1732d84c61641d0028183aee7ecf800917fad8c7ba707ae0bd19afd2d54bcb",
+      "bits": "H4sIAAAAAAACCmNgGCTgPzuI/CcP4zf8r8envOG/PMOf/+wA19FFH78AAAA=",
+      "triangles": 1523
+    },
+    "22-24:1": {
+      "source": "7d23bc959c41e40649ac4bac17d5bd273c2fa3a5c65635ee3e8c7bd84e71b44f",
+      "result": "5ce44ce856d6a08feb35776eb619af1d8cd4a6f71699390bb6e6c4e183602d34",
+      "bits": "H4sIAAAAAAACCmNgGBrg/39mIHkARP6xJ6C24X89mH7wnx8ArAXbWd8AAAA=",
+      "triangles": 1780
+    },
+    "22-24:2": {
+      "source": "fd2cc82f2721310481e3d9480e5ac1f39be1289ad1bd6a74daa5a678ec40df8d",
+      "result": "c30e3d57048bbb1bb76d186be3a75745fe8837d5343425ed853628ed765e2881",
+      "bits": "H4sIAAAAAAACCmNgGCyg4f9/EPXBnoHhwH9mfCo/QKUf/LcHAIX8lEi/AAAA",
+      "triangles": 1526
+    },
+    "22-24:3": {
+      "source": "dc8d15e35de172e1100a14de0dc82d480e9ec3c1f659bc39d7982c25d693680a",
+      "result": "9ebb92b12fb0104cb5d216259713862b98a09151cd0501bda9be3b7d2ce3417d",
+      "bits": "H4sIAAAAAAACCmNgGBKg4f9/RiD1AET+kyeg+MB/ezD94T87AJSno0zfAAAA",
+      "triangles": 1779
+    },
+    "22-24:45": {
+      "source": "9b0ec55a43328d150eb4cb8486328db7ab84f68dbb82beefdd657dc95432e809",
+      "result": "dd482f6c36095f1ac12cfd2578b4a24c28977004ff6b5fe5354e923072ec46fb",
+      "bits": "H4sIAAAAAAACCmNgGAUMDGf/M9eBaJG/9gwMDf/rQewd8kCigo2BgQmHpoB3v/mhzM/2B/6zAwAUtMIcSwEAAA==",
+      "triangles": 2643
+    },
+    "22-24:5": {
+      "source": "7e1188159e6b54e06b093c8e2859847d5fb6b00370f9273cb025fb1db5886829",
+      "result": "1c1e909c4caafce6573595f896111fbc9c426fc5abb8cee9f4b60e7a52722d84",
+      "bits": "H4sIAAAAAAACCmNgGISg4T8mYGQYBYMEAADdFFzYNAIAAA==",
+      "triangles": 4507
+    },
+    "22-24:563": {
+      "source": "9ec3730db1055a53d77d658139e10c5337522a4c9ee96b3031d50fc3562db761",
+      "result": "f0c909058036ff7382ecd3345ce62e65e59f5701ee16a21f50e2913e81af504a",
+      "bits": "H4sIAAAAAAACCmNgGMzgz39kYA8UOfD/fz0Akd/pgrQAAAA=",
+      "triangles": 1439
+    },
+    "22-24:83": {
+      "source": "44d1df5c8ebddf8cec43e9bef3770a8e5aa19d46bf29252151557e1d029cf0eb",
+      "result": "9c9f3de3025259d4ff5847cdbc218ec3ad7a92490f762e08f96a2ca3e9bddc4a",
+      "bits": "H4sIAAAAAAACCmNgQAJ//v9nhHMAq9co7BoAAAA=",
+      "triangles": 207
+    },
+    "22-25:0": {
+      "source": "5e3974aa85873d0b4cd2bce4fdfd01aecce614546a67266d1a90ae63d8d58a8c",
+      "result": "8384b7a9f8c59cd7dc91ef300cd9c9d469859547598ac006222b7c017d17bd6c",
+      "bits": "H4sIAAAAAAACCr2Myw2AMAxDjbhwy0gZjdUykgeoZAxtRVmAl8vLxwF+gwGpa3OX5bJH8tBgB5VQlIJuN2plPlr0Pp+U419BvdsWPfuMzwsB7mS+9wAAAA==",
+      "triangles": 1975
+    },
+    "22-25:1": {
+      "source": "4913cb5f67e2a7efa6717138760b350cf87672f7380fc49221083842221e8c30",
+      "result": "e4480c7e76ac7e5a0d24881f1c7aed467027e1605d5e0933a261e63963b7b95b",
+      "bits": "H4sIAAAAAAACCmNgGBjwo/E/EDCjiP0Bcg/8h4orVDL8+/8ZzGNvAKH/jP+AbIYf/5EBI0L3AwQPaAg7XByoC84GSsiDGXUgokEeLvHBHuICeYg7ANCAN7cWAQAA",
+      "triangles": 2218
+    },
+    "22-25:2": {
+      "source": "53f4c22d466f04e632073bd326af9f49a4b1f5a85db14f663d6ed87ea3f8ee00",
+      "result": "27fdd9aea4a5d04d355e445df166744b72cce42f7f8e22feda8bba822cfbf723",
+      "bits": "H4sIAAAAAAACCmNgoAv4wH/g/H8YmxlI/Hfm+APh/QcC+w/5bBYM/8HAnuE//4H//CBxxg//kQHMsD////PD2AeA6kHGgdkg0QNgPgNMwQd7mCYk7gN7AGpHqZT3AAAA",
+      "triangles": 1974
+    },
+    "22-25:21": {
+      "source": "fe0affd139c37fa70f9f1e87650fded35eb9fc89534c7b3ec7c1436331c9d23f",
+      "result": "8faf3cafdbc3674110eb4dd296461b89c2b74a4b7692daf16167f7a4b2c15c98",
+      "bits": "H4sIAAAAAAACCmNgIAv8+U2MqgX7f3//z8xAZ8DGPGFxsjYWCRaGUYALAABlbRfqCAIAAA==",
+      "triangles": 4157
+    },
+    "22-25:3": {
+      "source": "8d6099c9ba85a80cdcd005c3a4d098c5e2df8cdf4c4ecd68eacb9387ba9835ae",
+      "result": "6519ac14063528a0cc2e486bebe650ed420b7789bd0c8f0572717970a1c68640",
+      "bits": "H4sIAAAAAAACCmNgGBjwo/E/EDCjiP0Bcg/8h4orVDL8+/8ZzGNvAKH/jP+AbIYf/5EBI0L3AwQPaAg7XByoC84GSsiDGXUgokEeLvHBHuICeYg7ANCAN7cWAQAA",
+      "triangles": 2218
+    },
+    "22-25:37": {
+      "source": "8979fb25417ff0cad1ed488d1856deea9b353a2ed9c83bf46a00f8ad0936300e",
+      "result": "d4c3c7eb4a4195c13cc66b514da02d3dc23c5184d966d4d72b3651b7cc7510e2",
+      "bits": "H4sIAAAAAAACCmNgoAv49590wAjW+QfGbAAx+KHm/We3+FH/4D//D6DBJo//sxfs+48sDQQAbRqq1dkAAAA=",
+      "triangles": 1730
+    },
+    "22-25:45": {
+      "source": "9486e9f048495405cf5f7c07747967ff666b2b76ceb3d7cbb8b91bb6e2c53e91",
+      "result": "9a933d23c579967cf325dccf38aa89ad91c39b31b3e61fcc292a4591fe6af345",
+      "bits": "H4sIAAAAAAACCmNgGLpAAErXMfz//5+RgeHBf8YGhh/2IKEl3/+jAPv/DAzMPxjPIUTYgaqa/zMn1P1mP1D/B1X1f3aJ+v/7Exj+/D8PNLq+SfTDf36GA5+5GVgYGFb8Q1PLDzQo4weYyQxxluQXEEceyGwA0iAhjR9g+xgKO//WAykDBojaAyBS4QfI7YkgAg7YgC4GaU+Bit75//y4PgCG/BYjqwEAAA==",
+      "triangles": 3414
+    },
+    "22-25:5": {
+      "source": "1404c51240fd2e7b4cde455b1ade3f029068354b6b98395b93aadd2ee7633548",
+      "result": "033e726bd9a353d2a779ead0bab644d2178b1e41a750258de0bce69e19245649",
+      "bits": "H4sIAAAAAAACCmNgGHlA4o/8v/845P78hwEI/99/rACu/gFUgBHO+v+/HiiOqYUfogGLGRSDP6g2MZKkuQFVszwAs6MFyRICAAA=",
+      "triangles": 4237
+    },
+    "22-25:557": {
+      "source": "a0b56150fd064b8de05cf80902ec435cebd2e6b04e94613616d7522858ec29c1",
+      "result": "cf0455ec3b264a1e95f994877fcc72ac16f297b874af34d03f36d55f7c2ed00d",
+      "bits": "H4sIAAAAAAACCu3VQQ0AIAwEwaIcq5XRF6CCR5sZC5vcRQAAAAAAAAAwSl2APnb30U09gM+Or4AJ1gODveudsisAAA==",
+      "triangles": 89481
+    },
+    "22-25:559": {
+      "source": "bc90fdee7afe0ea558a156960c100287576d8a79bd2a57eb6d72ea22fff9aec3",
+      "result": "0af160c9590ac911eaee7833750d94ecd2bafe6d7758d2ed6a56990d0510cd3b",
+      "bits": "H4sIAAAAAAACCvv/Hw4AbPnSnQsAAAA=",
+      "triangles": 88
+    },
+    "22-25:560": {
+      "source": "49423e0b821eaf5e126fb45c22ffb60c5b53978c049fdf448fe04ec1c77583ab",
+      "result": "f3dd761d752f022f74c8038b703bacc029100ddec6000f205d03661fa00b7abb",
+      "bits": "H4sIAAAAAAACCvv/HwzsAawdILoIAAAA",
+      "triangles": 62
+    },
+    "22-25:563": {
+      "source": "0705dfc15047757fb370e2db6f588b03a34e7133278f06cd3b832c820b2abc99",
+      "result": "d6cf77b2b90bfdbde06dd49e5784d4ed8203dd4df3086264f564e567f319ff6c",
+      "bits": "H4sIAAAAAAACCmNgAII/////52fAA/79RwXyCCkkUWYACsVqSk0AAAA=",
+      "triangles": 610
+    },
+    "22-25:6": {
+      "source": "689ce519d3c180d48095981fc68bde07318c0756c5b6904ca579320ab2d338dc",
+      "result": "9c2f760c271d3072e899cd9be23f6e8837709245a074e4892d281ff65f935709",
+      "bits": "H4sIAAAAAAACCvv/HwYYAXcm18cLAAAA",
+      "triangles": 81
+    },
+    "22-25:83": {
+      "source": "c361a7aa2553d64c7d05ba724e9ec3df6d2853f4cd6cb188f4b773f583faa3a1",
+      "result": "b65837ff84e447adf8b7dbc139ce261d88050aa12359a9628488db5bda4c144f",
+      "bits": "H4sIAAAAAAACCvv/n4qAGQDBHB6gTgAAAA==",
+      "triangles": 618
+    },
+    "23-24:0": {
+      "source": "7c8028326212698327428106aa3e1df77d00313091dfc68a83f68c98ec9ad212",
+      "result": "545c7a5461aa9eb4d5ebf11fe6b70bd7c22ad401a310cde49b76257658599f89",
+      "bits": "H4sIAAAAAAACCoWM0QmAMAxED/rRHyEjdAU3yGiulg1coSMU/C09G0EtSPFBchDehWRE44QNmUyZCS0CqH0MvgLKR1Y3xKRH0QUPpvtxO3JdvDsII5X/KIxShOy2vlUJw5+1KmacTBI4PfQAAAA=",
+      "triangles": 1946
+    },
+    "23-24:1": {
+      "source": "bda27c42a3312181b4bfe81692a5759d986e7a91d1d312ea701c9d72a18ec021",
+      "result": "09ae9796b986a8cd054a70dfa5f8aba123feabdba3be87bead11571e31f3a770",
+      "bits": "H4sIAAAAAAACCmNg+PP/v/2P/3iBPUPD///sDAf+M4DAH34Hvj/MQMb9/x/AIn/+M+PTXQ9U8gNI/pMHMj78/2DPgAAfoGoaEMr5bRgM4hgUWCrq/v3/z3yAn4FY8OD//+OsIAYWNzBDlPyD8RmhWuwPsDP8IsIKAL52IO8nAQAA",
+      "triangles": 2355
+    },
+    "23-24:2": {
+      "source": "2e41ccfb1f59db036fb3d4d6e023f32deb9d8f0e627805ad6e0a0c82493cf6ac",
+      "result": "0a4718290ce2e8ddd17c29d4c7555209d41dc90e3377d2a9d9fb2acfb5627403",
+      "bits": "H4sIAAAAAAACCoWNwQmAMAxFv+TgMSOIW3irm7WjZZSOIHgNftsKKkLxHZKQPH5IjjjYISZGZHJKEaaA2Vwb8gD/uqHsXdvZVXCzPYqgVkUX5y/FwXoFCYIBbcAm75xdl+6PE6N3c7zyAAAA",
+      "triangles": 1934
+    },
+    "23-24:21": {
+      "source": "0ce200323b578edb72bbb62b15e277a7b0d11cc695d9c571c474b5e00c329445",
+      "result": "33d882872784c9310ba4bfd42676383fd363c4d1ae9cd68c1d6d816d71163269",
+      "bits": "H4sIAAAAAAACCmNgGAxAQIGHgaGBZG0NDxgY5Brk/mCVdBC3B5IZinUNwngN4cApc+A/uYCfYYgBAM+aD7cHAgAA",
+      "triangles": 4147
+    },
+    "23-24:3": {
+      "source": "7443a97d78362a7661d2a8e95f82a76c4a987b3a55d5fbfc6456f022e0c03a8e",
+      "result": "ac99a3880a0594c8f98e4906575e9d2b9e79cf004cc868b88b5fcfff09425b52",
+      "bits": "H4sIAAAAAAACCo2O0QmAMAxErxQURHAER3ExsY7WDVyhI/RTIXg2FRFEpS8/Ry7JhWSNnV/UMx3UNxCL0CMxDg3aSpV0CK9rRt1IIlVk0rRrNizgXVTVQ3JnsShFWIS7p7uNy3ZGAfN1Z3pEenM+/MMBLfW2dCcBAAA=",
+      "triangles": 2358
+    },
+    "23-24:37": {
+      "source": "71531138e40d3d66028614b123016617c7a49c7cb0ebe139c4fa883c9c2a723c",
+      "result": "4377bce194561c8235f0abb8e25dd59e807b4b4e5d2f764078069dfec6a52334",
+      "bits": "H4sIAAAAAAACCmNgoCd48J9ocPj/x/8zwSx20uwAANrw9jXSAAAA",
+      "triangles": 1677
+    },
+    "23-24:45": {
+      "source": "a2c5977c05d521373a8183ff4a44659fac99eeff4ad689f52dfcfc1b7315e64e",
+      "result": "0abedb08f704ac5742ba7bb0920321261b8119ac3566a4cc76222b5ebafb3867",
+      "bits": "H4sIAAAAAAACCmNgQAICDfv3/weB32CS4cP///YMDAegsn+Y//2nFDBDzfJIQBJkZGB4AJR4gBDhB9v3n53hAISJJCcvwAByFwNVwB/cLuVHqGpAlZCuh8twMKC6jp3B4L88DwO1AAC2ARy/nQEAAA==",
+      "triangles": 3299
+    },
+    "23-24:5": {
+      "source": "85334b97ba43dc87ea9d6e0576ea18c0ff3a9bf4c9ab25c7071e62ce428bc42b",
+      "result": "5d392448b8346f2490b788bd1283883da6e9cc490d604f08a27dbdd32853977d",
+      "bits": "H4sIAAAAAAACCvv/f6BA/T8gcb7xn/cBEG/m/w1RjAwMf+jtCEa1H2A6h+EDkDJnqDdmPIhfCzsDAfADSTH/IgaGBhCD+ceD/8z7PzjIMQAANeTFDnIBAAA=",
+      "triangles": 2957
+    },
+    "23-24:557": {
+      "source": "9fc7e09c248fef29c08aa6a620db63721357fb9b20834631a5a6fb79b112642f",
+      "result": "4babc6daf7273a4918efc316be637cdad7005fbe3b77a7a76659da3334877cb5",
+      "bits": "H4sIAAAAAAACCu3XsQ2AIBAFUIgFpSMwiqPhaI6CG1heYUAkwQgmFIaAwf9CJQdED0+xFiBDsa+akZz+cQadwyYvpnrudjxzgOw3y6wyvkBWuOa7fKx2Y0IICRJh3H2qaxJds5wsdnKNaWl4VKtdx/nyj2WLyYatA32cTX6EGm6AqcH9FvjlGd6s+yj8Mo0wKs0MTk8AANCLAzF5Vh+yGAAA",
+      "triangles": 50569
+    },
+    "23-24:559": {
+      "source": "9a00cddcc4ac497a7444f441fb6693fb55138e5b414742aa50cc8021ed465a0e",
+      "result": "09eb2d0f6ebfb050c112adea951035c9603f04719c9c25129b10c6c046e187ea",
+      "bits": "H4sIAAAAAAACCvv/HzfgZ6Ai+E8KYOAnUcP//wBVdhCpyQAAAA==",
+      "triangles": 1608
+    },
+    "23-24:560": {
+      "source": "af17c793e14637dbee5b7ac524e7912850082bbf9f28023d1cc9845dbd86d328",
+      "result": "7d8d3f20680d4fb147870c55783a5f9330a7247122ad7e2b55620cbce919993b",
+      "bits": "H4sIAAAAAAACCvv/HxPYM5AHDvzHC37/JwT4AaU5vnGOAAAA",
+      "triangles": 1132
+    },
+    "23-24:563": {
+      "source": "325a4863c158d0fd70122699b11317fac2e9f7c583a67a30490bfd8047ad1cd9",
+      "result": "a8e49b8a55997a1ddce9a8864e2dc70c228f8d151a086a13a69c82e9d0b0b0f6",
+      "bits": "H4sIAAAAAAACCvv/HzeQZ0AHDf9pDeTxW8YIl2AHAGT5aGS6AAAA",
+      "triangles": 1483
+    },
+    "23-24:6": {
+      "source": "e8c9ca6bbcd39c2d97b47599cf7a38bdbf5590c41f0e30ca16d581cbe82d0f77",
+      "result": "6e46cd9775ded750800ac76ccc032dd51b8312b73783e74fde6abc2b570fb31a",
+      "bits": "H4sIAAAAAAACCvv/HytgZiALfPhPEgAA5r2i1n0AAAA=",
+      "triangles": 1000
+    },
+    "23-24:83": {
+      "source": "764b727a27ecb4c02bd29d160b8848e9db57be249f25deecab4e98223967ac52",
+      "result": "a3b800f0ed4e8a48ca9bab50d9f22bd9be86de8a0debcb743da6788ba031f980",
+      "bits": "H4sIAAAAAAACCvv/n0zAz4AJUBQwM9AEHCDoMka8OgBqnS5c8QAAAA==",
+      "triangles": 1928
+    },
+    "23-25:0": {
+      "source": "b1944f4112fbfaf5cc13b87db1eb93c7a1e020e8c853cee2aed71db6446cbefb",
+      "result": "dd9319ee661d8dedd73d072cc952432fbfec2aa292e35ec5c6128f3c50c0035f",
+      "bits": "H4sIAAAAAAACCvv//789w5//EAAAyPapTQ0AAAA=",
+      "triangles": 104
+    },
+    "23-25:1": {
+      "source": "d92aa60925dd2b3955b0ad120b66961bc1410b4dbc18301f077bbc4b487fc9e5",
+      "result": "6db254344f7ab955a700fa234560971e59dbb799ed2b1b62d89e7df029c306ab",
+      "bits": "H4sIAAAAAAACCvv//789w4f/UMAMAH8ZNQYPAAAA",
+      "triangles": 114
+    },
+    "23-25:2": {
+      "source": "2b01175b28aee1dbca750546cbe341f4261f0c00ef195bbd2ba11e644723c960",
+      "result": "51d201a7bcb1697f0c307c059e74e265f202373248385290cae4eefe5d2677f4",
+      "bits": "H4sIAAAAAAACCvv//789w4f/EAAAh+MGGg0AAAA=",
+      "triangles": 104
+    },
+    "23-25:21": {
+      "source": "e707b5e66ee8d253d0b43a68af80005853b4fe124c1408f3734808251dfe8c38",
+      "result": "621651eaf8cd48e5628a25407d6d64bea6bb2631b76f45ab5c883f2f5f47cd3b",
+      "bits": "H4sIAAAAAAACCmMEABvfBaUBAAAA",
+      "triangles": 1
+    },
+    "23-25:3": {
+      "source": "6238ef636dd62dad6fa112d25cee6f77e303c3275812887a902b37ffa34213e2",
+      "result": "ad750ec05dc5228f92251a5dcb756da14a402c92331239eb9009d498be0de136",
+      "bits": "H4sIAAAAAAACCvv//789w4f/UMAMAH8ZNQYPAAAA",
+      "triangles": 114
+    },
+    "23-25:45": {
+      "source": "cf02f3a3e3d77dd3c75687bd1fbe551ef7d428e4aced517d3d4885d98fb41812",
+      "result": "8435cf8ecbcb9b2fd6964030b1687eda4ecf85503c4bee87d802c3e2e2371632",
+      "bits": "H4sIAAAAAAACCvv///9/ewYoyAFy2D/8hwB2AHZ8pr4bAAAA",
+      "triangles": 211
+    },
+    "23-25:5": {
+      "source": "160fcc61c00e269a09313ffa3a36a4fbab618abd262757d69b7ad7efee2c59ab",
+      "result": "0781f9018684471e197a6e2834cf9f49dc63cbd24a5e6811e07259d60130e929",
+      "bits": "H4sIAAAAAAACCmNm+D8KyAHGDAf+/xtC7q0HAGoklO/qAQAA",
+      "triangles": 3919
+    },
+    "23-25:557": {
+      "source": "1aecd8ac8405e67b11121931455c4274c5a277f19959f3a37df2a7aecb14ac4f",
+      "result": "b208c3ff49d692af5179cc4f462670b4c1bbe50d0640724df892771c1d3e87ad",
+      "bits": "H4sIAAAAAAACCmNgGArgP1mAEQBUnz/C3QAAAA==",
+      "triangles": 1761
+    },
+    "23-25:559": {
+      "source": "2a97ced817759603334a019c55589a7d1a5ef452431be450ab4ab9bedc6c6d4c",
+      "result": "3ed55358056ea2463772b9d1cb81b9f76397049da558118e3a5bb02581c9b493",
+      "bits": "H4sIAAAAAAACCvv/HwXwAwAGNA6CEAAAAA==",
+      "triangles": 124
+    },
+    "23-25:560": {
+      "source": "386555126c353f532467241db2375d1ea04a9f4ebbdd75d3c8a904ceae3922c5",
+      "result": "17f8cfb72ef05b9f562fa381623bb5b31f9963b9c1dd1b7957fca22825263c9c",
+      "bits": "H4sIAAAAAAACCvv/Hw74AZYNJAYMAAAA",
+      "triangles": 92
+    },
+    "23-25:563": {
+      "source": "a58e669c7cad0e811aa9088885dada2e5bd11b7ad9ca390ae16e3fe01709bbcd",
+      "result": "843910528c05d642c4fc587e660f38b886d5a325e2904adb343169f6f96057f9",
+      "bits": "H4sIAAAAAAACCvv/HxewBwD8ZEoSGwAAAA==",
+      "triangles": 214
+    },
+    "23-25:6": {
+      "source": "06fc1ed51938da308b77cc18da7b3deceed09986bf2502997aeaaf7fd7e37bd4",
+      "result": "f1bba0f612f7108c8991ef7c88806f8b1e1ba7c1a4de793a62dbcc2c8a1b48a1",
+      "bits": "H4sIAAAAAAACCvv/HwnIAwCtxpuzDgAAAA==",
+      "triangles": 109
+    },
+    "23-25:83": {
+      "source": "c382271bf2a32fa202d2b42a9572fac910fcd6a06d54d2699207f922d3f51879",
+      "result": "9e4422a675bc68938c530a086e933a83659dad9aa987d7a651bf2834382ca17c",
+      "bits": "H4sIAAAAAAACCvv/nxBgBwBhIjtJIwAAAA==",
+      "triangles": 275
+    },
+    "23-26:0": {
+      "source": "c4b1350c45d4a78390fc914c402219b3083bb93853c37a097fd4459d59ddb235",
+      "result": "d977c398190935d78d085f5106b3739c0de467cd4bce0f30735cc603fc9da3a2",
+      "bits": "H4sIAAAAAAACCmNgIAE0/AcBflzSQDlmIkz5AzbFHlM3ksEfUEz6g6kaL/iB6QwAz/UN4ugAAAA=",
+      "triangles": 1852
+    },
+    "23-26:1": {
+      "source": "c6e7f87add0553ca8297a2b869224c448982e85865e5293689c51a47807ab644",
+      "result": "c7d43d5e7cb20155a93b60a25b98d3b87a87324d62d9e9b5edcfb75e7dde2203",
+      "bits": "H4sIAAAAAAACCmNgIBn8+A8E9rjlDwCl+Yk27R/INKzq/6Fa8uM/O6o8XkeQBP4wwlgAwCU+wA8BAAA=",
+      "triangles": 2167
+    },
+    "23-26:2": {
+      "source": "420b13fc0ea36ee25ffc37297410b5e6a12755609263b63c30449845187ce9b5",
+      "result": "0c4a1e9c5bb2dcc6698dc8ac129d37a2e388389e348eed498d403143ab5f4e0c",
+      "bits": "H4sIAAAAAAACCmNgIAH8+w8EzDgkDwDliDEEZMZ/e0xRflQ+QsUfTNWEXYrGBwDLYMIx5wAAAA==",
+      "triangles": 1842
+    },
+    "23-26:3": {
+      "source": "af5e2697df5cb168300ac8a85a54e688f13682dbda531fef9c647686de4b199a",
+      "result": "1aa7acac167b71e5cae5fdfd8e6a661cdf7198ad146f47114a72076609d3c182",
+      "bits": "H4sIAAAAAAACCmNgIBn8+A8E9rjlDwCl+Yk27R/INKzq/6Fa8uM/O6o8XkeQBP4wwlgAwCU+wA8BAAA=",
+      "triangles": 2167
+    },
+    "23-26:45": {
+      "source": "7df4c3fe0e714767e390c6fb2520258a22f6315a09055fa55cd5b19c669ecba4",
+      "result": "3083bff86cee3fa8f35b4e8e4ae0c899ca530d248482a82f61c11663d16ca094",
+      "bits": "H4sIAAAAAAACCmNgoCFg/HPkPyuU/eH/f37yTTr49/9/eYYD+////8/IwHDh/39m4vU6HCBJOSZoAGr///wlyGYkwRP/61GVJR8COhEbMPvHT70wdZCEMwEV0EaCvAEAAA==",
+      "triangles": 3546
+    },
+    "23-26:5": {
+      "source": "9ad734045ba4a041098d51eefce2ef8303d84da081e0a7ac10638fb151b2d040",
+      "result": "f721fc2a40e899697715ba9011484e63e488a2c496f24bd8f123d1c09184a1ae",
+      "bits": "H4sIAAAAAAACCmNgGCngz38cgH+wufQDVmfKY1H54P2f//Yg5fwPgIQehjwAN5ue094BAAA=",
+      "triangles": 3820
+    },
+    "24-24:5": {
+      "source": "5625fd0f4497b0021a1f65eebf0985140412183692ecb4152e31e283805962ba",
+      "result": "14f3e06aa62539d9c94ff38d583eb375dec2d085a6ff10529e96ea2751ba0e13",
+      "bits": "H4sIAAAAAAACCvu//w4DEPAxMowQAADYaUxR8QAAAA==",
+      "triangles": 1921
+    },
+    "24-24:563": {
+      "source": "dc0352c9f14136369b569b70eeaf76b622e309c785e33ec381547dbd94f4d5ab",
+      "result": "9d49efac6184e2d9c536ba34c5d133246ff37d7660727ac798b0adb0a5e3270d",
+      "bits": "H4sIAAAAAAACCvv/HytgZMAAAA6p66gqAAAA",
+      "triangles": 331
+    },
+    "24-24:84": {
+      "source": "2ff6af4efc1a3a23d4c6dea443d40c3361a2fc95b732890e395825d48ff45f98",
+      "result": "1db0678327c7e8701bb7d1c72db8b855d83ca8877242a62c48b9f86a59796da8",
+      "bits": "H4sIAAAAAAACCvv/HwPwAwCsgEqRFAAAAA==",
+      "triangles": 156
+    },
+    "24-25:21": {
+      "source": "9dad243f5518b9682f925654b7c0d35dce91a833d4b2add3a9eeabb862eb2afc",
+      "result": "4f75197a5215a538ceb813ee0e0bb13e6b844f83371400df1d771663d781b137",
+      "bits": "H4sIAAAAAAACCmNggIECBuYDjAzUA/MZ/rAyVP3HbaSCAkMFjC1HpiUKUugiCRwMo4BkAABQH6ejBwIAAA==",
+      "triangles": 4151
+    },
+    "24-25:5": {
+      "source": "d3d55776ecd124539516a49092eb1ae0c8a37ee047fac6c010178307b2fda34d",
+      "result": "5c673549014c96e45e4e8383037c420af3ce303967c515b87bb2c6e6fc017df4",
+      "bits": "H4sIAAAAAAACCmNgAAOBmr///8sz4AJ/GB+wA6l/57FL//hPArjqsKOfg4HhP4MJqmb2B/9lGMCs+v/1nA3MDgfqBX78t2f8wSDcwEAVAACBbi/07AAAAA==",
+      "triangles": 1884
+    },
+    "24-25:557": {
+      "source": "516dd55e66b11d3080a707eaf44c0a772e47853b006218bc784224962966e552",
+      "result": "fe342a926cb878bec055ecd03a0884dbb5a2cb311784b64ac5f60a924dc7a936",
+      "bits": "H4sIAAAAAAACCu3YsQ2AIBBAUYgFJSOwghs4mozmBqzACJYWhhOiNmphAgXFfwWEkFzIEbjklAK6kOTmqmPJsOc4dlwk5DnIPy7qJECliccMAOjHRmUG0BC/Kihj1eamGfI1R9FeXMmxXdXViYnnWPZSaZCY9z2YxwoAAODDAf18R8p6HAAA",
+      "triangles": 58317
+    },
+    "24-25:559": {
+      "source": "e16a919383abc5c1217999a1084bab4c2a848c240dcb6ac773f9c1697d96f674",
+      "result": "80377350336a56fade479ae42104ed206fef6b6329ae77d084eaa80f1ef2e1b3",
+      "bits": "H4sIAAAAAAACCmNgGKLgz//X/+3//GceJM458H/QOGUUjAKiAQBtgggOAAQAAA==",
+      "triangles": 8188
+    },
+    "24-25:560": {
+      "source": "e9316beeb405ce3cc9f07783b92ba524b77de68968c0d799a9dfe2992d49db2b",
+      "result": "1a0d322d6ec2efbd634964dbe160c0900382cb65869374335cf9d36a5f7de46e",
+      "bits": "H4sIAAAAAAACCmNgGEgQ8P+//X9Gmltz4D87wygY2gAAk2wtJKkCAAA=",
+      "triangles": 5446
+    },
+    "24-25:6": {
+      "source": "50e4732fafa5f6acbcfc1ebd6a27bff63d1a43725bd7406d34fa2c98461b48f5",
+      "result": "9eb82ee406a64df3c3eb1cff67ad1a8041f093e20de85fb8feadbb2ca2cc7a08",
+      "bits": "H4sIAAAAAAACCmNgGOTgj/0DRnL01TMyjIKhCQCMVTA+lAIAAA==",
+      "triangles": 5274
+    },
+    "25-24:563": {
+      "source": "be6b5bb591c33a79bbbf5298470d0a10efba86f16cf308190f541c72568ff330",
+      "result": "3fd9e549a50289548de577de0d17e431881604ee852d19611235be6d540dfc70",
+      "bits": "H4sIAAAAAAACCvv/f8AAIwNuAACUXvcElwAAAA==",
+      "triangles": 1207
+    },
+    "25-24:84": {
+      "source": "221dacab956f94d2ede27f5e5848684e1a2dd42080faefdc7e62261237d71c95",
+      "result": "02dd4916b20031106abc366cfd62d1f6ba65b7d2cb63b2910a1ab2a1805e7e26",
+      "bits": "H4sIAAAAAAACCvv/f1CA54SVMDKAwIH/9Qz4wAdquIYdm8n/MNUBAGhcz/09AQAA",
+      "triangles": 2536
+    },
+    "26-24:84": {
+      "source": "96c6273d95cacaf344cd312ff373f036e6f939bbc0cfcf387b76d198c6cb4f7b",
+      "result": "ce1ddd73c3894da2214686037bc2ca4f604e745ea630ed5ae51b287037fc8896",
+      "bits": "H4sIAAAAAAACCmNgGNng338I/eD////1Q9YXADNlTdrGAQAA",
+      "triangles": 3632
+    },
+    "24-23:84": {
+      "source": "ea3a5361c53a990934661a02c49f74ab38dd2409ed2493ac2dbc5ed9ff71bb9e",
+      "result": "4bf7c0e2fe0ec3a55e102465417176503e958e3f833ca170858e39483f1671e6",
+      "bits": "H4sIAAAAAAACCmNgwA0a/v9HFQAAEYwubS0AAAA=",
+      "triangles": 358
+    },
+    "25-23:84": {
+      "source": "8d53c138c9aae3377e014dea61ae0aa1d130ed379bede8c5d3e8c511900c5168",
+      "result": "eb847a2e5c42093cf448b3d0f86b861e39232439e9777b1cc6493204fd0f4537",
+      "bits": "H4sIAAAAAAACCvv/nyBgQAY1DBjgx397hhEIANTctpQ6AQAA",
+      "triangles": 2512
+    }
+  },
+  "withInterchange": {
+    "22-25:0": {
+      "source": "5e3974aa85873d0b4cd2bce4fdfd01aecce614546a67266d1a90ae63d8d58a8c",
+      "result": "7e08b39f7df25d6f0dec6bd4a8115b18bfc56d847dd1635b97d82791f4fabe7c",
+      "bits": "H4sIAAAAAAACCvv/HwdgIAT+/McNzjMcwNTwgZ8BZuwfIM/+ABAC2fz2Hzhg+pgZPvy3Z/jPf+A//wcgl/EDVichMUHKYeAAUDsqg+EAQvYPP0QvWLgeAIGTb2L3AAAA",
+      "triangles": 1975,
+      "previous": "24ca15caf79d4712a3602c495a4ead973769a73d0bf315e2d5a36064c870146c"
+    },
+    "22-25:1": {
+      "source": "4913cb5f67e2a7efa6717138760b350cf87672f7380fc49221083842221e8c30",
+      "result": "a692a6954d3c410eaaedf3e1ea81ee7a6ef229af0b3ccf8aeb664c6d52483215",
+      "bits": "H4sIAAAAAAACCvv/HweQZyANSEGoH/USD/7jAfVQ5T8aQTxmFCP+ALkH/kPFFSoZ/v3/DOaxN4DQf8Z/QDbDDxTjGBG6HyB4QEPY4eJAXXD2AZi/6kBEA8KPH+whLpCHuAMAoY1UQBYBAAA=",
+      "triangles": 2218,
+      "previous": "e6da2de2ed731e24bd2153e8c8478f341db45baadcefa8b606fa3e10463d4a76"
+    },
+    "22-25:2": {
+      "source": "53f4c22d466f04e632073bd326af9f49a4b1f5a85db14f663d6ed87ea3f8ee00",
+      "result": "2325dc07d4b2bcba817a5f19ebf950d5cd221ae380a429ecfcb8d74138b2ed3d",
+      "bits": "H4sIAAAAAAACCvv/HzuwZyAA/vzHBc5/AGo+wI+i+gP/gfP/YWxmIPHfmeMPhAe27UM+mwUDzOb//Af+84PEGT+gGIxkNdz0AxCXguXAdh6AuBym4APMI3+QuA/sAS2bkwf3AAAA",
+      "triangles": 1974,
+      "previous": "096bb3dc8e9080abc5af7830cad42563ebc52a3b4b828011020a32d02931d71e"
+    },
+    "22-25:21": {
+      "source": "fe0affd139c37fa70f9f1e87650fded35eb9fc89534c7b3ec7c1436331c9d23f",
+      "result": "2bcc96560a1db164c17b8e4289952b56d64592230931143af4a9d7c09e4d8558",
+      "bits": "H4sIAAAAAAACCmP49X8eIwPJ4M9vYlQt2P/7+39mBjoDNuYJi5O1sUiwMIwCXAAAKc9GPAgCAAA=",
+      "triangles": 4157,
+      "previous": "7287539cb5ad99ac3203090aff58f96bec578e70aeaa0ccb8b9277e86b87a1c1"
+    },
+    "22-25:3": {
+      "source": "8d6099c9ba85a80cdcd005c3a4d098c5e2df8cdf4c4ecd68eacb9387ba9835ae",
+      "result": "55e94036622af90b9c31a2dcd7f785fef392e999894cca6b84e32530dbdfcf30",
+      "bits": "H4sIAAAAAAACCvv/HweQZyANSEGoH/USD/7jAfVQ5T8aQTxmFCP+ALkH/kPFFSoZ/v3/DOaxN4DQf8Z/QDbDDxTjGBG6HyB4QEPY4eJAXXD2AZi/6kBEA8KPH+whLpCHuAMAoY1UQBYBAAA=",
+      "triangles": 2218,
+      "previous": "d2a3c7fedcbc6358b2737665d5dde9a8c904d4cb4aad766dda212165d8406b7e"
+    },
+    "22-25:37": {
+      "source": "8979fb25417ff0cad1ed488d1856deea9b353a2ed9c83bf46a00f8ad0936300e",
+      "result": "58a5c16b18d6f8ae0360eb4d4f0c91936cfbbfadcdc3052fe85f51de2d051921",
+      "bits": "H4sIAAAAAAACCvv/f9ACRgYQ+ANjNoAY/AwQ8J/d4kf9g//8P/79/2/y+D97wb7/yNJAAAAk75pb2QAAAA==",
+      "triangles": 1730,
+      "previous": "dc930f858ef4469e8b1c1049dd4b1fdc395ae06375ab869488dc1cd262c894d5"
+    },
+    "22-25:45": {
+      "source": "9486e9f048495405cf5f7c07747967ff666b2b76ceb3d7cbb8b91bb6e2c53e91",
+      "result": "b0e872e0d0bcbbf097b6ff7770c3e3dec02f8d80c06c8d6fd6f8e7854a6a6965",
+      "bits": "H4sIAAAAAAACCvv/nxxQz0AK+EGWHf8ZIbrrvjMzNBz4/z8fw1wBKF3HAFH94D9jA8MPe5DQku+oZtn/Z2Bg/sF4DiHCDlTV/J85oe43+4H6P2hWs0vU/9+fwPDn/3mg0fVNoh/+8zMc+MzNwMLAsOIfmlp+oEEZEC8yQ5wl+QXEkQcyG4A0SEjjB9g+hsLOv6CgM2CAqD0AIhV+gNyeCPMuGLABXQzSngIVvfP/+XF9ADfEP2WrAQAA",
+      "triangles": 3414,
+      "previous": "7f17766460ada0dde33cf7590974f3c45a0fa962cf6a57eae53d924f4617a2bf"
+    },
+    "22-25:5": {
+      "source": "1404c51240fd2e7b4cde455b1ade3f029068354b6b98395b93aadd2ee7633548",
+      "result": "c828f8bd1e6a15967002e4e2d717e3a7bf354bd5121d905b502feb45bf22ea01",
+      "bits": "H4sIAAAAAAACCvv/nyRgv+zA//+aDAhwQN2DARUcgKjc/xWuif8D44ID/+sVfvzn+ff/PUPMz//sDfZMYMUfgNLtYPK//z6I4n///9c/uO9vADMv7wMDlYHEH/l//3HI/YG7GsL/hz0c4OofQAUY4Syg84HimFr4IRqwmEEx+INqEyNJmhtQNcsDAGjghz0SAgAA",
+      "triangles": 4237,
+      "previous": "cb67e2bfde4f89f257b6ef0d95d6cacfe37d2b1728993147561a628d3c154b70"
+    },
+    "22-25:557": {
+      "source": "a0b56150fd064b8de05cf80902ec435cebd2e6b04e94613616d7522858ec29c1",
+      "result": "3d759760b15a04c73ad902473838261f70fe4255af471dd8a58a881df1d12149",
+      "bits": "H4sIAAAAAAACCu3ZUQqCMBjA8Q0hH7tA0FG8Sk91jH3H6DKBR/Gtx3rcQ2w5t8mCghJ80P4/kM3hpk78hp/eA/g/tVJKjA1FlKviTWo562Paldj08FUsq1xvfTO0tI2S+rBRqvPa7Yem+zYN430uAWCaSgGIWgICAEyhWUGwNDJ3QuDDSY38Mowd66Gf6Qe4ucv7s8Wcg9MuvI6yCwmEnH+Qoacp0hHfsMWNpGHTvJnyoPp1So3rA4IrIsN4Dad+uxIrAADAGlk+CQEsiFl60O14HgBm5lgrgFX8t3oCo5C7XrIrAAA=",
+      "triangles": 89481,
+      "previous": "5fe2af65e4e1c5d2bf6a9def3c10541eb374db2b1b0091ca07c92347ab4d4887"
+    }
+  },
+  "instances": [
+    "plant:079ce34feede15759bdd:Template_autumn_tree.001",
+    "plant:09f34cd9daba5a636db9:Template_autumn_birch.002",
+    "plant:1c8b8fd5bf8d7d2bd428:Template_autumn_bush.001",
+    "plant:249ca3f3329540f67693:Template_autumn_bush.001",
+    "plant:280ebe058805d0acce80:Template_autumn_bush.001",
+    "plant:2f32c3ee4f2905531770:Template_autumn_birch.002",
+    "plant:37f927094c31abf453dd:Template_autumn_bush.001",
+    "plant:61d2471ef2f1078285d0:Template_summer_pine.001",
+    "plant:659133ca4fe7a49e0271:Template_autumn_bush.001",
+    "plant:69fa66116c1fc61e2537:Template_autumn_bush.001",
+    "plant:8def6b80834908ec8eed:Template_autumn_bush.001",
+    "plant:974bb9213f0886d8cabe:Template_autumn_tree.001",
+    "plant:a42b05aa31c67fc1cb26:Template_autumn_bush.001",
+    "plant:c32321df385cd2b22512:Template_autumn_listvennoe.001"
+  ],
+  "packSha256": "ab7736c8b502d59e038a00a55766d8bbaf82c47df8e15c6d020289ef9b28dc49"
+}
