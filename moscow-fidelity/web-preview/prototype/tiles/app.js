@@ -2,7 +2,7 @@ import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-2';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
 import {MergedGlbRenderer} from './merged-glb-renderer.js?v=glazing-1';
-import {TileRenderer} from './tile-renderer.js?v=moscow-city-1';
+import {TileRenderer} from './tile-renderer.js?v=sector-export-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
 import {WebGLTileRenderer} from './webgl-renderer.js?v=moscow-city-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
@@ -322,6 +322,10 @@ async function openViewer(){
     await hydrateAreas(renderer,renderer.manualTiles);
   }
   await cityTowers?.();
+  if(cityTowers && params.get('interchange')!=='0'){
+    const {loadSite}=await import('./interchange/site.js?v=4');
+    await loadSite(renderer,config.catalog);
+  }
   if(mobileWhole){
     $('model-link').href=renderer.modelURL.href;$('model-link').textContent='Исходная модель · GLB gzip';
   }else if(mergedMode&&renderer.modelURL){
@@ -469,6 +473,22 @@ async function openViewer(){
   }
   if(cityTowers){
     const cityViews=[
+      ['interchange-plan','Развязка · план',-1.779,1.565,1010,[295,-12,-1730]],
+      ['interchange','Развязка · съезды',-1.67,.88,590,[184,-8,-1780]],
+      ['park-plan','Площадки и парк · план',-1.779,1.563,349,[167.7,-12.8,-1670.21]],
+      ['park-crossing','Парк · под съездом',-2.20,.76,156,[137.7,-13.6,-1731.46]],
+      ['junction-detail','Парк · примыкания',-1.865,1.43,190,[119.54,-10.9,-1735.3]],
+      ['park-loop','Парк · два съезда',-3.072,1.22,170,[124.63,-11.8,-1745.21]],
+      ['pond','Пруд · общий вид',-2.335,.896,153,[272.19,-14.5,-1563.97]],
+      ['pond-steps','Пруд · амфитеатр',.89,.44,79,[252.58,-14.9,-1591.98]],
+      ['east-feeder','Дублёр у башен',-1.88,1.15,204,[135.5,-11,-1462.8]],
+      ['east-span','Выезд с эстакады',-2.092,.59,200,[203.69,-13,-1419.98]],
+      ['north-hub','Перекрёсток у Сити',-1.11,.63,202,[384,-14.5,-1329]],
+      ['west-ramp','Западный съезд',-2.36,.63,148,[164.09,-8.5,-2116.29]],
+      ['right-ramp','Правый съезд вдоль эстакады',-2.14,.79,246,[139.44,-9.6,-1980.71]],
+      ['city21-plan','Новые кварталы · план',-1.851,1.565,1140,[310,-12,-1724]],
+      ['city21-view','Новые кварталы · панорама',-1.98,.73,1130,[291,119,-1751]],
+      ['city21-walk','Переход над дорогой',-1.14,1.14,284,[193,-10,-1776]],
       ['moscow-city','Москва-Сити · три башни',-2.84,.32,735,[587,146,-1330]],
       ['city-panorama','Панорама Сити',2.93,.36,825,[585,150,-1310]],
       ['city-top','Сити сверху',-2.67646,.905,758,[593,88,-1382]]
@@ -513,7 +533,44 @@ async function openViewer(){
     massingTools=installMassingTools(renderer,geometry,$('massing-edit'));
   }
   distanceButton.disabled=false;areaButton.disabled=false;
+  if(cityTowers)installSectorDownloads();
   initialized=true;$('measure-scene').disabled=false;$('settings').disabled=false;$('views').disabled=false;$('area-picker').disabled=false;$('loading').hidden=true;renderer.publish(true);
+}
+function installSectorDownloads(){
+  let busy=false,notice,timer;
+  document.addEventListener('keydown',async event=>{
+    if(event.defaultPrevented||event.repeat||event.isComposing||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+    if(event.target.isContentEditable||event.target.closest?.('input,textarea,select,[role="textbox"]'))return;
+    const key=event.code||'Key'+event.key.toUpperCase();
+    const format=key==='KeyF'?'fbx':key==='KeyG'?'glb':null;
+    if(!format||busy)return;
+    event.preventDefault();
+    busy=true;
+    clearTimeout(timer);
+    if(!notice){
+      notice=document.createElement('output');
+      notice.style.cssText='position:fixed;z-index:10000;bottom:24px;left:50%;transform:translateX(-50%);background:#13202bef;color:white;padding:10px 18px;font:14px system-ui;border-radius:8px;pointer-events:none';
+    }
+    document.body.append(notice);
+    const status=message=>{ notice.textContent=format.toUpperCase()+' · '+message; };
+    status('Подготовка модели…');
+    try{
+      const {exportSector}=await import('./sector-export.js?v=1');
+      const {blob,count}=await exportSector(renderer,format,status);
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);
+      link.download='NURAY-Moscow-'+count+'-tiles.'+format;
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      status('Файл готов · '+Math.ceil(blob.size/1048576)+' МБ');
+    }catch(error){
+      console.error(error);
+      status('Ошибка экспорта. '+error.message);
+    }finally{
+      busy=false;
+      timer=setTimeout(()=>notice.remove(),6000);
+    }
+  });
 }
 await openViewer().catch(e=>fail(e.message));
 window.addEventListener('pagehide',()=>{massingTools?.dispose();measureTools?.dispose();renderer?.dispose();},{once:true});

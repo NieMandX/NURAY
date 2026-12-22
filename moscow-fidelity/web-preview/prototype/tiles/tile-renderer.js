@@ -198,7 +198,8 @@ export class TileRenderer extends DistrictRenderer {
       c.vertex.destroy();c.index.destroy();this.streamStats.releasedGpuBytes+=c.vertexBytes+c.indexBytes;this.rasterMeshes.delete(id);
     }
     for(const id of active)if(!this.rasterMeshes.has(id)){
-      const c=meshes.get(id),vertex=this.device.createBuffer({size:c.vertexBytes,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST}),index=this.device.createBuffer({size:c.indexBytes,usage:GPUBufferUsage.INDEX|GPUBufferUsage.COPY_DST});
+      const c=meshes.get(id),copy=GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC;
+      const vertex=this.device.createBuffer({size:c.vertexBytes,usage:GPUBufferUsage.VERTEX|copy}),index=this.device.createBuffer({size:c.indexBytes,usage:GPUBufferUsage.INDEX|copy});
       this.device.queue.writeBuffer(vertex,0,c.vertices);this.device.queue.writeBuffer(index,0,c.indices);
       this.rasterMeshes.set(id,{...this.assets.get(id),vertex,index,instanceFirst:0,instanceCount:1});
     }
