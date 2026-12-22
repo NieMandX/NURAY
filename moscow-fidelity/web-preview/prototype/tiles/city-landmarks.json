@@ -1,0 +1,541 @@
+{
+  "catalog": "assets-moscow-10km-20261108-r1/tileset.json",
+  "origin": [
+    2125,
+    8070,
+    145
+  ],
+  "materialOffset": 400,
+  "materials": [
+    {
+      "name": "TT_Glazing",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.205,
+      "metallic": 0.46,
+      "texture": "TT_Glazing.png",
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Satin",
+      "color": [
+        0.41,
+        0.4,
+        0.36
+      ],
+      "roughness": 0.32,
+      "metallic": 0.56,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Bright",
+      "color": [
+        0.6,
+        0.62,
+        0.6
+      ],
+      "roughness": 0.27,
+      "metallic": 0.49,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Shadow",
+      "color": [
+        0.052,
+        0.069,
+        0.083
+      ],
+      "roughness": 0.33,
+      "metallic": 0.42,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Frit",
+      "color": [
+        0.132,
+        0.173,
+        0.2
+      ],
+      "roughness": 0.24,
+      "metallic": 0.32,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Deck",
+      "color": [
+        0.37,
+        0.346,
+        0.3
+      ],
+      "roughness": 0.64,
+      "metallic": 0.02,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Plinth",
+      "color": [
+        0.245,
+        0.24,
+        0.222
+      ],
+      "roughness": 0.58,
+      "metallic": 0.08,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Roof",
+      "color": [
+        0.13,
+        0.14,
+        0.15
+      ],
+      "roughness": 0.59,
+      "metallic": 0.05,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Shrub",
+      "color": [
+        0.068,
+        0.143,
+        0.044
+      ],
+      "roughness": 0.79,
+      "metallic": 0.02,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Leaf",
+      "color": [
+        0.129,
+        0.224,
+        0.069
+      ],
+      "roughness": 0.78,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Bark",
+      "color": [
+        0.131,
+        0.084,
+        0.043
+      ],
+      "roughness": 0.85,
+      "metallic": 0,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "TT_Bronze",
+      "color": [
+        0.21,
+        0.154,
+        0.103
+      ],
+      "roughness": 0.35,
+      "metallic": 0.46,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Curtain",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.203,
+      "metallic": 0.4,
+      "texture": "IC_Facade.png",
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Aluminium",
+      "color": [
+        0.43,
+        0.45,
+        0.44
+      ],
+      "roughness": 0.31,
+      "metallic": 0.53,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Bright",
+      "color": [
+        0.63,
+        0.65,
+        0.63
+      ],
+      "roughness": 0.28,
+      "metallic": 0.39,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Steel",
+      "color": [
+        0.104,
+        0.126,
+        0.133
+      ],
+      "roughness": 0.32,
+      "metallic": 0.46,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Graphite",
+      "color": [
+        0.037,
+        0.048,
+        0.052
+      ],
+      "roughness": 0.46,
+      "metallic": 0.27,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Ruby",
+      "color": [
+        0.343,
+        0.028,
+        0.021
+      ],
+      "roughness": 0.25,
+      "metallic": 0.25,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Deck",
+      "color": [
+        0.37,
+        0.35,
+        0.3
+      ],
+      "roughness": 0.64,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Plinth",
+      "color": [
+        0.246,
+        0.258,
+        0.238
+      ],
+      "roughness": 0.5,
+      "metallic": 0.08,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Roof",
+      "color": [
+        0.122,
+        0.141,
+        0.15
+      ],
+      "roughness": 0.59,
+      "metallic": 0.05,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Shrub",
+      "color": [
+        0.064,
+        0.132,
+        0.049
+      ],
+      "roughness": 0.79,
+      "metallic": 0.02,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Leaf",
+      "color": [
+        0.126,
+        0.223,
+        0.071
+      ],
+      "roughness": 0.78,
+      "metallic": 0.01,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Pine",
+      "color": [
+        0.037,
+        0.097,
+        0.067
+      ],
+      "roughness": 0.8,
+      "metallic": 0,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Bark",
+      "color": [
+        0.131,
+        0.084,
+        0.043
+      ],
+      "roughness": 0.85,
+      "metallic": 0,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Oak",
+      "color": [
+        0.251,
+        0.163,
+        0.095
+      ],
+      "roughness": 0.5,
+      "metallic": 0.02,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Tint",
+      "color": [
+        0.131,
+        0.278,
+        0.283
+      ],
+      "roughness": 0.205,
+      "metallic": 0.34,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    },
+    {
+      "name": "IC_Sign",
+      "color": [
+        0.78,
+        0.076,
+        0.033
+      ],
+      "roughness": 0.31,
+      "metallic": 0.19,
+      "texture": null,
+      "kind": 1,
+      "ior": 1.5,
+      "alphaCutoff": 0,
+      "family": "landmark"
+    }
+  ],
+  "chunks": [
+    {
+      "id": "city-towers:TOP_TOWER",
+      "name": "TOP TOWER",
+      "tileId": "19-26",
+      "category": "landmark",
+      "instanced": false,
+      "objectGeometry": true,
+      "sourceChunk": 90004,
+      "file": "top-tower/8011417df6ce1fbf1a9393d5696c75fe3ac6c84f59252bf4bc52e8f61d7712f7.bin.gz",
+      "sha256": "8011417df6ce1fbf1a9393d5696c75fe3ac6c84f59252bf4bc52e8f61d7712f7",
+      "downloadBytes": 650783,
+      "vertexCount": 53093,
+      "vertexBytes": 1698976,
+      "indexBytes": 324732,
+      "nodeBytes": 262112,
+      "lineageBytes": 108244,
+      "nodeCount": 8191,
+      "triangles": 27061,
+      "bounds": {
+        "min": [
+          -189.33543395996094,
+          -11.191469192504883,
+          -1579.883544921875
+        ],
+        "max": [
+          -104.69938659667969,
+          288.2785339355469,
+          -1458.345703125
+        ]
+      },
+      "format": "nuray-tile-mesh-v1",
+      "offset": 0,
+      "anchor": [
+        -147.29272007781327,
+        -10.721469,
+        -1520.982172810721
+      ]
+    },
+    {
+      "id": "city-towers:ICITY",
+      "name": "iCITY",
+      "tileId": "19-27",
+      "category": "landmark",
+      "instanced": false,
+      "objectGeometry": true,
+      "sourceChunk": 90005,
+      "file": "icity/3b3af231df86d1c0523c1d41b7d6511a84bc22753eb1b80d4951c4c8b1f4a5b7.bin.gz",
+      "sha256": "3b3af231df86d1c0523c1d41b7d6511a84bc22753eb1b80d4951c4c8b1f4a5b7",
+      "downloadBytes": 643819,
+      "vertexCount": 62328,
+      "vertexBytes": 1994496,
+      "indexBytes": 378156,
+      "nodeBytes": 262112,
+      "lineageBytes": 126052,
+      "nodeCount": 8191,
+      "triangles": 31513,
+      "bounds": {
+        "min": [
+          -192.692138671875,
+          -12.346314430236816,
+          -1779.5802001953125
+        ],
+        "max": [
+          -57.097164154052734,
+          246.4836883544922,
+          -1623.0177001953125
+        ]
+      },
+      "format": "nuray-tile-mesh-v1",
+      "offset": 650783,
+      "anchor": [
+        -117.0,
+        -11.516314,
+        -1701.0
+      ]
+    }
+  ],
+  "retire": {
+    "19-26:82": {
+      "source": "c28e8c8ade989b59bf8f87a8d52dcf6b6f74e27ed1fb3913730b9d38b185c066",
+      "result": "af085402294c64f9ca6eaa1d1194ea35f16c2adf7594af7d3b238fa16a643f9a",
+      "bits": "H4sIAAAAAAACCvv/f1ABZgCAvUNvkAAAAA==",
+      "triangles": 1146
+    },
+    "19-27:82": {
+      "source": "51c47381faf66172f9aae60a99daff36ff310c30313724d85cf49b5d73a6e2f9",
+      "result": "6d26edd1f81a3405e63cd4048061f537e27e249369b9688a43140d71fbdeede6",
+      "bits": "H4sIAAAAAAACCmNgIAh+/B9SgBEAMbJBwtMAAAA=",
+      "triangles": 1681
+    }
+  },
+  "instances": [],
+  "sources": [
+    {
+      "name": "TOP TOWER",
+      "height": 299,
+      "source": "https://archi.ru/projects/russia/20450/top-tower"
+    },
+    {
+      "name": "iCITY",
+      "heights": [
+        258,
+        147
+      ],
+      "source": "https://city.mr-group.ru/files/icity-present.pdf"
+    }
+  ],
+  "provenance": "Exterior models reconstructed from project drawings, published views and the Moscow study model. Glazing atlases, podium details and planting are illustrative.",
+  "packSha256": "efbd6cb73e46486b4e85cab7cd8040ec48976a57e44ae58863ce958efb8e3eb8"
+}

@@ -315,6 +315,9 @@ async function openViewer(){
   const cityTowers=!mergedMode && config.catalog==='assets-moscow-10km-20261108-r1/tileset.json'
     ? await (await import('./moscow-city/buildings.js?v=city-1')).prepareBuildings(renderer,config.catalog)
     : null;
+  const landmarks=cityTowers
+    ? await (await import('./city-landmarks.js?v=1')).prepareLandmarks(renderer,config.catalog)
+    : null;
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
@@ -326,6 +329,7 @@ async function openViewer(){
     const {loadSite}=await import('./interchange/site.js?v=4');
     await loadSite(renderer,config.catalog);
   }
+  await landmarks?.();
   if(mobileWhole){
     $('model-link').href=renderer.modelURL.href;$('model-link').textContent='Исходная модель · GLB gzip';
   }else if(mergedMode&&renderer.modelURL){
@@ -473,6 +477,16 @@ async function openViewer(){
   }
   if(cityTowers){
     const cityViews=[
+      ['icity','iCITY · панорама',-1.10,.42,512,[-117,106,-1701]],
+      ['icity-park','iCITY · атриум',-1.49,.68,217,[-129,17,-1704]],
+      ['icity-time','iCITY · Time Tower',.045,.30,263,[-101,62,-1673]],
+      ['icity-front','iCITY · обе башни',-1.92,.17,462,[-115,108,-1707]],
+      ['icity-space','iCITY · Space Tower',-2.27,.20,402,[-120,116,-1746]],
+      ['icity-city','iCITY и TOP TOWER',-1.16,.52,790,[-120,105,-1610]],
+      ['top-tower','TOP TOWER · панорама',-1.05,.54,595,[-147.29,135,-1520.98]],
+      ['top-wave','TOP TOWER · фасад',1.33,.16,458,[-147.29,135,-1520.98]],
+      ['top-garden','TOP TOWER · сад',2.4,.46,137,[-144,12,-1532]],
+      ['top-entrance','TOP TOWER · вход',2.38,.114,38,[-148,-5.35,-1558]],
       ['interchange-plan','Развязка · план',-1.779,1.565,1010,[295,-12,-1730]],
       ['interchange','Развязка · съезды',-1.67,.88,590,[184,-8,-1780]],
       ['park-plan','Площадки и парк · план',-1.779,1.563,349,[167.7,-12.8,-1670.21]],
