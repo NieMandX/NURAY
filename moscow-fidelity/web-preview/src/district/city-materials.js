@@ -6,6 +6,44 @@ import {mapConcurrent} from './asset-fetch.js?v=asset-delivery-1';
 // Older city GLBs carry this atlas under its original landmark material name.
 export const cityMaterialKind = m => m.name === 'Ельцин Центр · Яндекс Карты' ? 13 : m.kind;
 
+// Keep the transfer, body read and decode inside one retry boundary. A cached
+// error during deployment must not prevent the rest of the city from opening.
+export async function readTexture(owner,url,resize={},fetcher=fetch){
+  const remote=/^https?:$/.test(url.protocol);
+  // The mobile mirror transport already has its own three-attempt policy.
+  const attempts=remote&&!owner.mobileAssetFetch?3:1;
+  let failure;
+  for(let attempt=0;attempt<attempts;attempt++){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),20000);
+    try{
+      const options={signal:controller.signal};
+      if(attempt)options.cache='reload';
+      const response=await (owner.mobileAssetFetch??fetcher)(url,options);
+      if(owner.streamStats&&remote)owner.streamStats.requests++;
+      if(!response.ok){
+        failure=new Error('HTTP '+response.status);
+        await response.body?.cancel();
+        if([400,401,403,410].includes(response.status))break;
+      }else{
+        const blob=await response.blob();
+        if(owner.streamStats&&remote)owner.streamStats.downloadBytes+=blob.size;
+        if(!blob.size)throw Error('Пустой ответ');
+        return await createImageBitmap(blob,{...resize,premultiplyAlpha:'none',colorSpaceConversion:'none'});
+      }
+    }catch(error){failure=error;}
+    finally{clearTimeout(timer);}
+    if(attempt+1<attempts)await new Promise(resolve=>setTimeout(resolve,300*2**attempt));
+  }
+  // A missing colour map can use the base colour. Keep embedded model
+  // corruption fatal so a broken GLB never passes as a valid scene.
+  if(!remote)throw failure;
+  console.warn('Не загрузилась текстура',url.pathname,failure.message);
+  owner.missingTextures??=new Set();
+  owner.missingTextures.add(url.pathname.split('/').pop());
+  return null;
+}
+
 export async function loadCityMaterials(owner,scene,assetBase=cityBase){
   const d=owner.device,count=scene.materials.length,size=512,levels=10;
   if(count>d.limits.maxTextureArrayLayers)throw new Error('Недостаточно слоёв текстур для материалов сцены.');
@@ -34,13 +72,14 @@ export async function loadCityMaterials(owner,scene,assetBase=cityBase){
     let loaded=0;
     if(owner.streamStats){owner.phase='Загружаем материалы';owner.progress=0;owner.publish(true);}
     await mapConcurrent([...images],async([texture,layers])=>{
-      const url=new URL(texture,assetBase),r=await fetch(url);if(!r.ok)throw new Error('Не найдена текстура '+texture);
-      const blob=await r.blob();
-      // Embedded GLB images have already been counted by the streamed transfer.
-      if(owner.streamStats&&url.protocol!=='blob:'){owner.streamStats.downloadBytes+=blob.size;owner.streamStats.requests++;}
-      const image=await createImageBitmap(blob,{resizeWidth:size,resizeHeight:size,premultiplyAlpha:'none',colorSpaceConversion:'none'});
-      try{for(const i of layers)d.queue.copyExternalImageToTexture({source:image},{texture:source,origin:[0,0,i],premultipliedAlpha:false},[size,size]);}
-      finally{image.close();}
+      const image=await readTexture(owner,new URL(texture,assetBase),{resizeWidth:size,resizeHeight:size});
+      try{
+        for(const i of layers){
+          if(image)d.queue.copyExternalImageToTexture({source:image},{texture:source,origin:[0,0,i],premultipliedAlpha:false},[size,size]);
+          // Leave masked cards transparent instead of displaying solid quads.
+          else if(!scene.materials[i].alphaCutoff)d.queue.writeTexture({texture:source,origin:[0,0,i]},white,{bytesPerRow:size*4},[size,size]);
+        }
+      }finally{image?.close();}
       if(owner.streamStats){owner.progress=++loaded/images.size;owner.publish();}
     });
     const r=await fetch(new URL('./city-textures.wgsl',import.meta.url));const module=d.createShaderModule({code:await r.text()});
