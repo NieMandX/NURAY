@@ -6,7 +6,7 @@ import {TileRenderer} from './tile-renderer.js?v=retry-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
 import {WebGLTileRenderer} from './webgl-renderer.js?v=retry-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
-import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=walk-1';
+import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=cursor-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
 import {createMeasureTools} from './viewer-measure-tools.js?v=walk-1';
 import {createStatsPanel} from './viewer-stats.js?v=gs-16';
@@ -287,7 +287,8 @@ async function openViewer(){
   if(isGL && renderer.mobile && config.mobileAssetMirror){
     renderer.mobileAssetFetch=mobileAssetFetch(assetBase,config.mobileAssetMirror);
   }
-  navigation=bindCameraInput(canvas,()=>renderer,()=>initialized,moved);
+  const geometry=createMeasurementGeometry(()=>renderer);
+  navigation=bindCameraInput(canvas,()=>renderer,()=>initialized,moved,geometry);
   if(!mergedMode&&config.meshPacks?.[config.catalog]){
     const p=await (renderer.mobileAssetFetch??fetch)(new URL(config.meshPacks[config.catalog],configURL));
     if(!p.ok)throw Error('Не найден индекс контейнера тайлов');
@@ -555,7 +556,6 @@ async function openViewer(){
   if(params.get('instanceCulling')==='1')(await import('./main-instance-culling.js?v=gs-16')).installInstanceCulling(renderer);
   if(params.get('splats')==='1')await (await import('./gaussian-panel.js?v=gs-16')).installGaussianPanel(renderer,params.has('splatCatalog')?new URL(params.get('splatCatalog'),assetBase):undefined);
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');
-  const geometry=createMeasurementGeometry(()=>renderer);
   const cameraButton=$('eye-level');
   measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry,cameraButton,navigation});
   if(cameraButton)cameraButton.disabled=false;
