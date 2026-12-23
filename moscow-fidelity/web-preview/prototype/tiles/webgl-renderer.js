@@ -1,4 +1,4 @@
-import {cityMaterialKind} from '../../src/district/city-materials.js?v=glazing-1';
+import {cityMaterialKind,readTexture} from '../../src/district/city-materials.js?v=retry-1';
 import {groundMaterialRole} from '../../src/district/ground-surfaces.js?v=land-use-1';
 import {absorptionCoefficients,linearColor} from '../../src/district/ocean/optics.js?v=shore-water-1';
 import {HosekCache} from '../../src/district/hosek/model.js?v=moscow-defaults-1';
@@ -94,14 +94,17 @@ export class WebGLTileRenderer extends TileRenderer {
     let loaded=0;
     await mapConcurrent(images.slice(1),async(_,j)=>{const i=j+1;
       if(facadeImages.has(images[i])){gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.albedo);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,facadePixels(size,size));loaded++;return;}
-      const r=await (this.mobileAssetFetch??fetch)(new URL(images[i],this.base));if(!r.ok)throw Error('Не найдена текстура '+images[i]);
       // Canvas resizing also works in Safari, where createImageBitmap resize
       // options have varied between versions. Preserve the source UV origin.
-      const blob=await r.blob();this.streamStats.downloadBytes+=blob.size;this.streamStats.requests++;
-      const bitmap=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'});
-      ctx.clearRect(0,0,size,size);ctx.drawImage(bitmap,0,0,size,size);bitmap.close();
-      gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.albedo);
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,scratch);
+      const bitmap=await readTexture(this,new URL(images[i],this.base));
+      if(bitmap){
+        try{ctx.clearRect(0,0,size,size);ctx.drawImage(bitmap,0,0,size,size);}
+        finally{bitmap.close();}
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.albedo);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,scratch);
+      }else if(!materials.some(m=>m.texture===images[i]&&m.alphaCutoff)){
+        layers.set(images[i],0);
+      }
       this.progress=++loaded/(images.length-1);this.publish();
     },this.mobileAssetFetch?2:4);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
