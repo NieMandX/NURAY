@@ -2,9 +2,9 @@ import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-2';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
 import {MergedGlbRenderer} from './merged-glb-renderer.js?v=glazing-1';
-import {TileRenderer} from './tile-renderer.js?v=sector-export-1';
+import {TileRenderer} from './tile-renderer.js?v=oasis-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=moscow-city-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=oasis-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
 import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
@@ -321,6 +321,9 @@ async function openViewer(){
   const riverfront=landmarks
     ? await (await import('./riverfront.js?v=1')).prepareRiverfront(renderer,config.catalog)
     : null;
+  const interchange=cityTowers && params.get('interchange')!=='0'
+    ? await (await import('./interchange/site.js?v=oasis-1')).prepareSite(renderer,config.catalog)
+    : null;
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
   if(manualMode){
@@ -328,10 +331,7 @@ async function openViewer(){
     await hydrateAreas(renderer,renderer.manualTiles);
   }
   await cityTowers?.();
-  if(cityTowers && params.get('interchange')!=='0'){
-    const {loadSite}=await import('./interchange/site.js?v=4');
-    await loadSite(renderer,config.catalog);
-  }
+  await interchange?.();
   await landmarks?.();
   await riverfront?.();
   if(mobileWhole){
@@ -487,6 +487,11 @@ async function openViewer(){
       ['kutuzovsky-14','Кутузовский, 14 · с реки',-1.93,.285,514,[1370,98,-1020]],
       ['kutuzovsky-garden','Кутузовский, 14 · двор',.53,.81,382,[1360,22,-1014]],
       ['two-banks','Оба берега · Сити',1.22,.58,1195,[1092,61,-1186]],
+      ['aurus','AURUS · Москва-Сити',2.87,.64,737,[184,219,-1507]],
+      ['aurus-city','AURUS · со стороны Сити',-1.10,.49,725,[186,177,-1506]],
+      ['aurus-pond','AURUS · от пруда',2.52,.24,198,[196,42,-1509]],
+      ['aurus-garden','AURUS · терраса',2.82,.57,135,[199,18,-1516]],
+      ['aurus-street','AURUS · вход',2.38,.14,109,[210,2,-1522]],
       ['icity','iCITY · панорама',-1.10,.42,512,[-117,106,-1701]],
       ['icity-park','iCITY · атриум',-1.49,.68,217,[-129,17,-1704]],
       ['icity-time','iCITY · Time Tower',.045,.30,263,[-101,62,-1673]],
@@ -579,7 +584,7 @@ function installSectorDownloads(){
     const status=message=>{ notice.textContent=format.toUpperCase()+' · '+message; };
     status('Подготовка модели…');
     try{
-      const {exportSector}=await import('./sector-export.js?v=1');
+      const {exportSector}=await import('./sector-export.js?v=oasis-1');
       const {blob,count}=await exportSector(renderer,format,status);
       const link=document.createElement('a');
       link.href=URL.createObjectURL(blob);

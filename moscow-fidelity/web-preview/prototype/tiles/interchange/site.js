@@ -1,4 +1,5 @@
 import {sha256} from '../merged-trace.js?v=large-region-1';
+import {registerMaterials} from '../moscow-city/buildings.js?v=city-1';
 
 async function fetchSite(path){
   const res=await fetch(new URL(path,import.meta.url),{cache:'no-cache'});
@@ -80,9 +81,39 @@ export async function registerSite(renderer,doc,pack){
     t.bounds.max[1]=Math.max(t.bounds.max[1],b.max[1]);
   }
 }
-export async function loadSite(renderer,catalog){
+// Retire the matched source mesh before it can enter any tile, LOD, shadow or export.
+export function withReplacement(site,release){
+  const original=release.replaces;
+  const matches=site.chunks.filter(c=>c.id===original.id);
+  if(matches.length!==1 || ['name','sha256','tileId','triangles'].some(k=>matches[0][k]!==original[k]) ||
+     !release.chunks.length || release.chunks.some(c=>c.tileId!==original.tileId || c.id===original.id))
+    throw Error('AURUS · не совпадает исходный объём');
+  return {...site,chunks:site.chunks.filter(c=>c!==matches[0])};
+}
+
+export async function prepareSite(renderer,catalog){
+  const release=await (await fetchSite('../aurus/oasis.json')).json();
+  if(release.catalog!==catalog)throw Error('AURUS · несовместимый каталог');
+  await renderer.prepareGlazing?.();
+  for(const m of release.materials)if(m.texture)m.texture=new URL('../aurus/'+m.texture,import.meta.url).href;
+  const previous=renderer.updateCatalog;
+  renderer.updateCatalog=data=>{
+    previous?.call(renderer,data);
+    registerMaterials(data,release);
+  };
+  return ()=>loadSite(renderer,catalog,release);
+}
+
+export async function loadSite(renderer,catalog,release){
   const [doc,pack]=await Promise.all([fetchSite('site.json').then(r=>r.json()),fetchSite('site.bin').then(r=>r.arrayBuffer())]);
   if(doc.catalog!==catalog)throw Error('Развязка · выпуск города не совпадает');
-  await registerSite(renderer,doc,pack);
+  if(release){
+    const updated=withReplacement(doc,release);
+    const addition=await (await fetchSite('../aurus/oasis.bin')).arrayBuffer();
+    await registerSite(renderer,updated,pack);
+    await registerSite(renderer,release,addition);
+    renderer.streamStats.requests+=2;
+    renderer.streamStats.downloadBytes+=addition.byteLength;
+  }else await registerSite(renderer,doc,pack);
   renderer.streamStats.requests+=2;renderer.streamStats.downloadBytes+=pack.byteLength;
 }

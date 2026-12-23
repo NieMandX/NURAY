@@ -55,7 +55,15 @@ export class DistrictRenderer {
       if(errors.length)throw new Error(`${name}: `+errors.map(e=>`${e.lineNum}: ${e.message}`).join('\n'));return module;
     }));
     if(this.ocean)this.cityLayouts=cityReflectionLayouts(this.device);
-    this.pipeline=await this.device.createRenderPipelineAsync({label:'District PBR raster',layout:this.ocean?this.device.createPipelineLayout({bindGroupLayouts:this.cityLayouts}):'auto',vertex:{module:shaders[0],entryPoint:'vertex',buffers:[vertexLayout]},fragment:{module:shaders[0],entryPoint:'fragment',targets:[{format:this.sceneFormat}]},primitive:{topology:'triangle-list',cullMode:'back'},depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'greater'}});
+    const raster={label:'District PBR raster',layout:this.ocean?this.device.createPipelineLayout({bindGroupLayouts:this.cityLayouts}):'auto',vertex:{module:shaders[0],entryPoint:'vertex',buffers:[vertexLayout]},fragment:{module:shaders[0],entryPoint:'fragment',targets:[{format:this.sceneFormat}]},primitive:{topology:'triangle-list',cullMode:'back'},depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'greater'}};
+    this.pipeline=await this.device.createRenderPipelineAsync(raster);
+    // Thin facade shells have one opacity per draw. Keep the nearest pane's
+    // depth for picking, AO and occlusion, blending over the opaque interiors.
+    if(this.ocean)this.prepareGlazing=async()=>{
+      const blend={color:{srcFactor:'constant',dstFactor:'one-minus-constant'},alpha:{srcFactor:'one',dstFactor:'zero'}};
+      this.glassPipeline??=await this.device.createRenderPipelineAsync({...raster,label:'City glazing',
+        fragment:{...raster.fragment,targets:[{format:this.sceneFormat,blend}]}});
+    };
     this.ocean?.bindCity(this.pipeline);
     if(this.ocean){this.reflection=new PlanarReflection(this);await this.reflection.init(shaders[0],vertexLayout);this.groundReflection=new PlanarReflection(this,true);await this.groundReflection.init(shaders[0],vertexLayout);}
     this.shadowPipeline=await this.device.createRenderPipelineAsync({label:'Static sunlight shadow map',layout:'auto',vertex:{module:shaders[0],entryPoint:'shadowVertex',buffers:[{arrayStride:32,attributes:[vertexLayout.attributes[0],vertexLayout.attributes[4]]}]},primitive:{topology:'triangle-list',cullMode:'back'},depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less',depthBias:1,depthBiasSlopeScale:1}});
@@ -233,7 +241,21 @@ export class DistrictRenderer {
     this.reflection?.draw(encoder,slot,matrix);this.groundReflection?.draw(encoder,slot,matrix);
     const pass=encoder.beginRenderPass({...this.timer.pass(slot,'geometry'),colorAttachments:[{view:this.state.contactAO?this.contactAO.color.createView():(this.ocean?this.ocean.hdr.createView():this.context.getCurrentTexture().createView()),clearValue:{r:.70,g:.735,b:.745,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:this.depth.createView(),depthClearValue:0,depthLoadOp:'clear',depthStoreOp:'store'}});
     pass.setPipeline(this.pipeline);pass.setBindGroup(0,this.instanceCulling?.group(this.mainGroup)??this.gaussianVegetation?.meshGroup(this.mainGroup)??this.mainGroup);if(this.ocean){pass.setBindGroup(1,this.ocean.cityGroups[this.ocean.foamCur]);pass.setBindGroup(2,this.reflection.group);pass.setBindGroup(3,this.groundReflection.group);}
-    for(const c of chunks){pass.setVertexBuffer(0,c.vertex,c.vertexOffset??0,c.vertexBytes);pass.setIndexBuffer(c.index,'uint32',c.indexOffset??0,c.indexBytes);pass.drawIndexed(c.triangles*3,c.instanceCount,0,0,c.instanceFirst);}this.ocean?.drawSky(pass);pass.end();
+    const glass=[];
+    const draw=c=>{pass.setVertexBuffer(0,c.vertex,c.vertexOffset??0,c.vertexBytes);pass.setIndexBuffer(c.index,'uint32',c.indexOffset??0,c.indexBytes);pass.drawIndexed(c.triangles*3,c.instanceCount,0,0,c.instanceFirst);};
+    for(const c of chunks){
+      if(this.glassPipeline&&c.opacity<1)glass.push(c);else draw(c);
+    }
+    this.ocean?.drawSky(pass);
+    if(glass.length){
+      pass.setPipeline(this.glassPipeline);
+      pass.setBindGroup(0,this.instanceCulling?.group(this.mainGroup)??this.gaussianVegetation?.meshGroup(this.mainGroup)??this.mainGroup);
+      pass.setBindGroup(1,this.ocean.cityGroups[this.ocean.foamCur]);pass.setBindGroup(2,this.reflection.group);pass.setBindGroup(3,this.groundReflection.group);
+      for(const c of glass){
+        const a=c.opacity;pass.setBlendConstant([a,a,a,1]);draw(c);
+      }
+    }
+    pass.end();
     if(this.state.contactAO)this.contactAO.draw(encoder,slot,inverseMatrix(matrix,this.eye),[0,0,0]);
     this.gaussianVegetation?.draw(encoder,slot);
     this.ocean?.post(encoder,slot);

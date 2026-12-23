@@ -166,7 +166,7 @@ export async function exportSector(renderer,format,status){
     if(!instances.has(mesh))instances.set(mesh,[]);
     instances.get(mesh).push(matrix);
   }
-  const fbx=format==='fbx',writer=fbx?new (await import('./sector-fbx.js?v=1')).FbxWriter():new GlbWriter();
+  const fbx=format==='fbx',writer=fbx?new (await import('./sector-fbx.js?v=oasis-1')).FbxWriter():new GlbWriter();
   const materials=[],slots=new Map();
   let done=0,objects=0;
   await readMeshes(renderer,[...instances.keys()],writer,(id,vertices,indices)=>{
@@ -235,6 +235,7 @@ class GlbWriter{
       if(m.image!=null)pbr.baseColorTexture={index:m.image};
       const material={name:m.name,pbrMetallicRoughness:pbr,doubleSided:true};
       if(m.alphaCutoff>0)Object.assign(material,{alphaMode:'MASK',alphaCutoff:m.alphaCutoff});
+      else if(m.opacity<1){pbr.baseColorFactor[3]=clamp(m.opacity);material.alphaMode='BLEND';}
       return material;
     });
     const json=new TextEncoder().encode(JSON.stringify(this.doc)),pad=(-json.length)&3;
