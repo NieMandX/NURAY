@@ -104,7 +104,7 @@ function sizeLabel(points) {
   return numbers.format(footprintArea(points)) + ' м²';
 }
 
-export function createMeasureTools({canvas, distanceButton, areaButton, geometry}) {
+export function createMeasureTools({canvas, distanceButton, areaButton, geometry, cameraButton, navigation}) {
   const abort = new AbortController(), listener = {signal: abort.signal};
   const overlay = document.createElement('div');
   overlay.className = 'measure-overlay';
@@ -121,6 +121,8 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
   canvas.after(overlay);
 
   const items = new Map(), pointers = new Set(), clicks = [];
+  const placeTitle = cameraButton?.title;
+  let walkTip = false, tipTimer;
   let mode = null, selected = null, draft = [], hover = null, draftView = null, nextId = 1;
   let generation = 0, previewVersion = 0, nextPreview = null, lastCursor = null, frame = 0, busy = false;
   let gesture = null, message = '', disposed = false;
@@ -196,6 +198,7 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
 
   function showHint() {
     let text = message;
+    if (!text && mode === 'place') text = 'Укажите точку на земле или террасе · Высота глаз 1,65 м · Esc — отмена';
     if (!text && mode === 'distance') text = draft.length
       ? 'Укажите вторую точку · Shift — вертикаль · Ctrl — перпендикуляр к поверхности'
       : 'Укажите начало отрезка';
@@ -203,6 +206,9 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
       ? 'Продолжайте контур или замкните его нажатием на первую точку · Enter — завершить'
       : 'Укажите ' + (draft.length ? 'следующую' : 'первую') + ' точку контура';
     if (!text && selected) text = 'Delete — удалить измерение';
+    if (!text && walkTip && navigation.walking) text = matchMedia('(pointer: coarse)').matches
+      ? 'Поворот одним пальцем · Два пальца для перемещения · Нажмите на человечка для возврата'
+      : 'WASD — движение · Q — вверх · E — вниз · Мышь — осмотр · Esc — вернуться';
     hint.hidden = !text;
     if (hint.textContent !== text) hint.textContent = text;
   }
@@ -234,6 +240,11 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
     canvas.classList.toggle('measure-active', !!mode);
     distanceButton.setAttribute('aria-pressed', String(mode === 'distance'));
     areaButton.setAttribute('aria-pressed', String(mode === 'area'));
+    if (cameraButton) {
+      cameraButton.setAttribute('aria-pressed', String(mode === 'place' || navigation.walking));
+      cameraButton.title = navigation.walking ? 'Вернуться к прежнему виду (Esc)' : mode === 'place' ? 'Отменить постановку камеры (Esc)' : placeTitle;
+      cameraButton.setAttribute('aria-label', cameraButton.title);
+    }
     redraw();
   }
 
@@ -291,6 +302,21 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
   }
 
   async function commit(cursor) {
+    if (mode === 'place') {
+      const token = generation;
+      const hit = await geometry.pick(cursor.x, cursor.y);
+      if (token !== generation || disposed) return;
+      if (!hit?.normal || hit.normal[1] < 0.6 || !hit.point.every(Number.isFinite)) {
+        message = 'Укажите ровную поверхность под ногами, например тротуар или площадку';
+        showHint(); return;
+      }
+      navigation.place(hit.point);
+      walkTip = true;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => {walkTip = false; showHint();}, 5500);
+      setMode(null);
+      return;
+    }
     if (cursor.finish || closeToStart(cursor)) {if (mode === 'area') finish(); return;}
     if (!draft.length) {
       const existing = hitItem(cursor.x, cursor.y, !mode);
@@ -360,12 +386,22 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
     if (lastCursor) requestPreview(lastCursor);
   }
 
+  function exitCamera(restore = true) {
+    walkTip = false;
+    clearTimeout(tipTimer);
+    navigation.leave(restore);
+    setMode(null);
+  }
+  cameraButton?.addEventListener('click', () => {
+    if (navigation.walking || mode === 'place') exitCamera();
+    else setMode('place');
+  }, listener);
   distanceButton.addEventListener('click', () => setMode(mode === 'distance' ? null : 'distance'), listener);
   areaButton.addEventListener('click', () => setMode(mode === 'area' ? null : 'area'), listener);
   canvas.addEventListener('pointerdown', event => {
     if (!mode && !items.size) return;
     pointers.add(event.pointerId);
-    gesture = event.button === 0 && pointers.size === 1 ? {id: event.pointerId, x: event.clientX, y: event.clientY} : null;
+    gesture = event.button === 0 && pointers.size === 1 && !(mode === 'place' && event.shiftKey) ? {id: event.pointerId, x: event.clientX, y: event.clientY} : null;
     clearPreview(); drawDraft();
   }, listener);
   canvas.addEventListener('pointermove', event => {
@@ -401,7 +437,9 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.target.closest?.('input, select, textarea, [contenteditable=true], .viewer-panel')) return;
     updateModifiers(event);
-    if (event.key === 'Escape' && (mode || selected)) {
+    if (event.key === 'Escape' && (mode === 'place' || (navigation?.walking && !mode && !selected))) {
+      exitCamera();
+    } else if (event.key === 'Escape' && (mode || selected)) {
       if (draft.length || clicks.length || busy) {cancelDraft(); redraw();} else setMode(null);
     } else if ((event.key === 'Delete' || event.key === 'Backspace') && selected) {
       removeItem(selected);
@@ -414,7 +452,10 @@ export function createMeasureTools({canvas, distanceButton, areaButton, geometry
   const observer = new ResizeObserver(update);
   observer.observe(canvas);
 
-  return {update, dispose() {
+  return {update, resetCamera() {
+    if (mode === 'place' || navigation?.walking) exitCamera(false);
+  }, dispose() {
+    clearTimeout(tipTimer);
     disposed = true; cancelDraft(); abort.abort(); cancelAnimationFrame(frame); observer.disconnect();
     overlay.remove(); canvas.classList.remove('measure-active');
     distanceButton.setAttribute('aria-pressed', 'false'); areaButton.setAttribute('aria-pressed', 'false');

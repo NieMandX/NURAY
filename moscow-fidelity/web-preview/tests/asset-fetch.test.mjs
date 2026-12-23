@@ -5,6 +5,40 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 import {openAsset,readAssetJSON,mapConcurrent} from '../src/district/asset-fetch.js';
+import {readTexture} from '../src/district/city-materials.js';
+
+test('a stale HTTP error and a bad PNG are retried without reloading the city',async t=>{
+  const owner={streamStats:{requests:0,downloadBytes:0}},calls=[];
+  const url=new URL('https://example.org/NC_Frit.png');
+  const previous=globalThis.createImageBitmap;
+  t.after(()=>{if(previous)globalThis.createImageBitmap=previous;else delete globalThis.createImageBitmap;});
+  globalThis.createImageBitmap=async (blob,options)=>{
+    assert.equal(options.resizeWidth,512);
+    if(await blob.text()==='broken')throw Error('decode');
+    return 'bitmap';
+  };
+  const image=await readTexture(owner,url,{resizeWidth:512},async (u,opts)=>{
+    assert.equal(u.href,url.href);
+    calls.push(opts.cache);
+    if(calls.length===1)return new Response('',{status:404});
+    return new Response(calls.length===2?'broken':'valid');
+  });
+  assert.equal(image,'bitmap');
+  assert.deepEqual(calls,[undefined,'reload','reload']);
+  assert.equal(owner.streamStats.requests,3);
+  assert.equal(owner.missingTextures,undefined);
+});
+
+test('a failed texture is reported without multiplying mobile mirror attempts or masking a broken GLB',async t=>{
+  const warn=t.mock.method(console,'warn',()=>{});
+  let calls=0;
+  const owner={mobileAssetFetch:async()=>{calls++;throw Error('HTTP 503');}};
+  assert.equal(await readTexture(owner,new URL('https://example.org/frit.png')),null);
+  assert.equal(calls,1);
+  assert.deepEqual([...owner.missingTextures],['frit.png']);
+  assert.equal(warn.mock.calls.length,1);
+  await assert.rejects(readTexture({},new URL('blob:https://example.org/1'),{},async()=>new Response('',{status:404})),/HTTP 404/);
+});
 
 test('viewer bootstrap remains valid JavaScript after updating its cache version',()=>{
   const html=readFileSync(new URL('../prototype/tiles/index.html',import.meta.url),'utf8');

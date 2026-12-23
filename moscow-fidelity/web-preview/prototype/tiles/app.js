@@ -1,14 +1,14 @@
 import {installSceneLayers} from './scene-layers.js?v=greenwich-massing-2';
 import {installWaterPanel} from './water-panel.js?v=spb-water-2';
 import {installHeliodon,sceneGeography} from './heliodon.js?v=moscow-defaults-1';
-import {MergedGlbRenderer} from './merged-glb-renderer.js?v=glazing-1';
-import {TileRenderer} from './tile-renderer.js?v=oasis-1';
+import {MergedGlbRenderer} from './merged-glb-renderer.js?v=retry-1';
+import {TileRenderer} from './tile-renderer.js?v=retry-1';
 import {mobileAssetFetch,MobileAssetError} from './mobile-asset-fetch.js?v=1';
-import {WebGLTileRenderer} from './webgl-renderer.js?v=oasis-1';
+import {WebGLTileRenderer} from './webgl-renderer.js?v=retry-1';
 import {areaTileIds,hydrateAreas,installAreaPicker} from './manual-areas.js?v=manual-areas-2';
-import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=street-level-1';
+import {bindCameraInput,MIN_ORBIT_PITCH} from './camera-input.js?v=walk-1';
 import {createMeasurementGeometry} from './measurement-pick.js?v=greenwich-massing-1';
-import {createMeasureTools} from './viewer-measure-tools.js?v=city-measure-1';
+import {createMeasureTools} from './viewer-measure-tools.js?v=walk-1';
 import {createStatsPanel} from './viewer-stats.js?v=gs-16';
 import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=guryanova-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
@@ -17,7 +17,7 @@ const project=document.querySelector('base[data-project]')?.dataset.project || n
 const fixedDistrict=['ramenki','guryanova','ekaterinburg'].includes(project);
 let mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
 let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
-let canvas=$('scene'),renderer,measureTools,massingTools;
+let canvas=$('scene'),renderer,measureTools,massingTools,navigation;
 let resumeTileLoad,mobileWhole=false;
 let initialized=false,pending=false,draining=false,layerChanging=false,debounce,currentDrain=Promise.resolve();
 function tilesMidHeight(tiles){
@@ -120,6 +120,7 @@ $('samples').onchange=e=>{renderer.tracer.limit=Number(e.target.value);renderer.
 $('streaming').onchange=()=>schedule({immediate:true});
 $('views').onclick=e=>{
   const b=e.target.closest('[data-view]');if(!b||!initialized)return;
+  measureTools?.resetCamera();
   renderer.camera=b.dataset.view==='overview'&&renderer.backend==='webgl2'&&!manualMode&&!fixedDistrict
     ?renderer.overviewCamera(renderer.camera.target):structuredClone(views[b.dataset.view]);
   $('view-name').textContent=b.firstChild.textContent;
@@ -286,7 +287,7 @@ async function openViewer(){
   if(isGL && renderer.mobile && config.mobileAssetMirror){
     renderer.mobileAssetFetch=mobileAssetFetch(assetBase,config.mobileAssetMirror);
   }
-  bindCameraInput(canvas,()=>renderer,()=>initialized,moved);
+  navigation=bindCameraInput(canvas,()=>renderer,()=>initialized,moved);
   if(!mergedMode&&config.meshPacks?.[config.catalog]){
     const p=await (renderer.mobileAssetFetch??fetch)(new URL(config.meshPacks[config.catalog],configURL));
     if(!p.ok)throw Error('Не найден индекс контейнера тайлов');
@@ -555,7 +556,16 @@ async function openViewer(){
   if(params.get('splats')==='1')await (await import('./gaussian-panel.js?v=gs-16')).installGaussianPanel(renderer,params.has('splatCatalog')?new URL(params.get('splatCatalog'),assetBase):undefined);
   const distanceButton=$('distance-tool'),areaButton=$('area-tool');
   const geometry=createMeasurementGeometry(()=>renderer);
-  measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry});
+  const cameraButton=$('eye-level');
+  measureTools=createMeasureTools({canvas,distanceButton,areaButton,geometry,cameraButton,navigation});
+  if(cameraButton)cameraButton.disabled=false;
+  if(renderer.missingTextures?.size){
+    const warning=document.createElement('p');
+    warning.className='shell-notice';warning.setAttribute('role','status');
+    warning.textContent='Использован базовый материал. Не загрузились текстуры — '+[...renderer.missingTextures].join(', ');
+    document.body.append(warning);
+    setTimeout(()=>warning.remove(),8000);
+  }
   if(project==='ekaterinburg' && $('pano-pick')){
     canvas.addEventListener('nuray:panorama-pick', event => {
       event.detail.resolve(geometry.pick(event.detail.x,event.detail.y));
@@ -607,5 +617,5 @@ function installSectorDownloads(){
   });
 }
 await openViewer().catch(e=>fail(e.message));
-window.addEventListener('pagehide',()=>{massingTools?.dispose();measureTools?.dispose();renderer?.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{navigation?.dispose();massingTools?.dispose();measureTools?.dispose();renderer?.dispose();},{once:true});
 document.addEventListener('visibilitychange',()=>renderer?.publish(true));
