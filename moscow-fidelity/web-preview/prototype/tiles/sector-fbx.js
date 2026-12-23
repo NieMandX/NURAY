@@ -197,7 +197,8 @@ export class FbxWriter{
             field('DiffuseColor','Color',...m.color.map(double));
             field('DiffuseFactor','Number',double(1));
             field('Shininess','Number',double(100*(1-m.roughness)));
-            field('Opacity','Number',double(1));
+            field('Opacity','Number',double(m.opacity??1));
+            if(m.opacity<1)field('TransparencyFactor','Number',double(1-m.opacity));
           });
         });
         if(m.image!=null)link(texIds[m.image],matIds[i],'DiffuseColor');

@@ -266,7 +266,8 @@ export class WebGLTileRenderer extends TileRenderer {
     const reflectionDraws=this.reflection.draw(matrix,eye,bindCapture)+this.groundReflection.draw(matrix,eye,bindCapture);
     gl.bindFramebuffer(gl.FRAMEBUFFER,retainDepth?this.contactFramebuffer:null);gl.viewport(0,0,this.canvas.width,this.canvas.height);
     this.bindCityProgram(this.mainProgram,matrix,eye,shadowData,cascades,waterData);this.reflection.bind(this.mainProgram.uniforms);this.groundReflection.bind(this.mainProgram.uniforms);
-    this.draw(chunks);
+    const glass=chunks.filter(c=>c.opacity<1);
+    this.draw(glass.length?chunks.filter(c=>!(c.opacity<1)):chunks);
     if(P.lighting!=='classic'){
     const sky=this.waterSkyProgram;gl.useProgram(sky.program);gl.disable(gl.CULL_FACE);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.bindVertexArray(null);
     const fwd=normalize(c.target.map((x,i)=>x-eye[i])),right=normalize([ -fwd[2],0,fwd[0]]),up=[right[1]*fwd[2]-right[2]*fwd[1],right[2]*fwd[0]-right[0]*fwd[2],right[0]*fwd[1]-right[1]*fwd[0]],tanY=Math.tan(fov/2);
@@ -274,6 +275,15 @@ export class WebGLTileRenderer extends TileRenderer {
     gl.uniform3fv(sky.uniforms.sun,this.sun);gl.uniform1f(sky.uniforms.sunPower,this.sunPower??1);gl.uniform1f(sky.uniforms.waterTime,this.waterClock.time);gl.uniform4fv(sky.uniforms.waterP,waterData);gl.uniform1f(sky.uniforms.exposure,P.lighting==='seascape'?P.seaExposure:P.exposure);
     if(P.lighting==='hosek')gl.uniform4fv(sky.uniforms.hwP,this.hosekCache.update(this.sun,P));
     gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.enable(gl.CULL_FACE);
+    }
+    if(glass.length){
+      gl.useProgram(this.mainProgram.program);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.CONSTANT_COLOR,gl.ONE_MINUS_CONSTANT_COLOR,gl.ONE,gl.ZERO);
+      for(const c of glass){
+        const a=c.opacity;gl.blendColor(a,a,a,1);this.draw([c]);
+      }
+      gl.disable(gl.BLEND);
     }
     this.canvas.dataset.water=JSON.stringify({time:this.waterClock.time,renders:this.waterRenders=(this.waterRenders||0)+1,animated:P.animated,backend:'WebGL',waterModel:P.waterModel,lighting:P.lighting,lightingMix:P.lightingMix,sunIntensity:P.sunIntensity,shadowStrength:P.shadowStrength,settings:this.waterRevision||0});
     if(this.state.contactAO)this.drawContact(matrix,eye);
