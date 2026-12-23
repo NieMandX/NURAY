@@ -47,7 +47,7 @@ header{flex-wrap:wrap}#water-toggle{white-space:nowrap}#water-panel p{margin:7px
 <div class="panel-scroll"><p id="region-subtitle" class="muted">Загрузка каталога участков</p>
 <details class="camera-help"><summary>Управление камерой</summary>
 <p class="muted">W и S — вперёд и назад, A и D — влево и вправо. Q поднимает камеру, E опускает.</p>
-<p class="muted">Для поворота удерживайте левую кнопку мыши. Для сдвига кадра двигайте мышь с зажатым колесом или Shift. Вращайте колесо для приближения и отдаления.</p>
+<p class="muted">Для поворота удерживайте левую кнопку мыши. Для сдвига кадра двигайте мышь с зажатым колесом или Shift. Наведите курсор на нужную точку и вращайте колесо, чтобы приблизиться к ней или отдалиться.</p>
 <p class="muted">Нажмите на человечка слева от рулетки и выберите точку на поверхности. Камера окажется на высоте 1,65 м. Чтобы вернуться, нажмите на человечка ещё раз или используйте Esc.</p>
 </details>
 <div class="environment-settings"><span id="water-model-control">Вода<strong>Ocean</strong></span><label id="lighting-control">Освещение<select id="lighting-model" aria-label="Освещение" disabled><option value="classic" selected>Прежнее · NURAY</option><option value="hosek">Hosek–Wilkie · физическое небо</option></select></label><button id="water-toggle" disabled aria-expanded="false" aria-controls="water-panel">Вода и свет</button><section id="water-panel" hidden role="region" aria-labelledby="water-title">
@@ -129,7 +129,7 @@ header{flex-wrap:wrap}#water-toggle{white-space:nowrap}#water-panel p{margin:7px
     document.getElementById('activity').textContent = 'Ожидаем открытия через HTTP';
     return;
   }
-  import('./app.js?v=walk-1').catch(error => {
+  import('./app.js?v=cursor-1').catch(error => {
     const notice = document.getElementById('error');
     notice.hidden = false; notice.textContent = error.message;
     document.getElementById('loading').hidden = true;

@@ -55,22 +55,45 @@ export function moveKeys(camera,keys,seconds,walking){
   return true;
 }
 
-export function bindCameraInput(canvas,getRenderer,isReady,onMove){
+// Scale the eye-to-surface vector without turning the camera. Use the exact
+// CSS ray, since a depth sample may be half a render pixel off the cursor.
+function zoomAt(c,geometry,focus,maxDistance,walking){
+  const {direction}=geometry.rayAt(focus.x,focus.y);
+  const back=offset(c);
+  const cosine=-direction.reduce((s,v,i)=>s+v*back[i],0)/c.distance;
+  const depth=focus.depth;
+  // Limit steps when the cursor slips between buildings onto a distant tile.
+  const range=Math.min(depth,walking?12:Math.min(maxDistance,2*c.distance));
+  const factor=Math.exp(Math.max(-4,Math.min(4,focus.delta*.001)));
+  focus.delta=0;
+  const step=Math.max(walking?-8:Math.min(0,c.distance-maxDistance),
+    Math.min(walking?8:Infinity,Math.max(0,depth-geometry.near-.25),range*(1-factor)));
+  if(!step)return false;
+  const previous=c.distance;
+  if(!walking)c.distance=Math.max(8,Math.min(maxDistance,range-step));
+  // Compensate for the orbit radius change so the eye moves only along
+  // the ray, even when approaching a facade closer than the orbit minimum.
+  for(let i=0;i<3;i++)c.target[i]+=direction[i]*step/cosine+back[i]*(1-c.distance/previous);
+  focus.depth-=step;
+  return true;
+}
+
+export function bindCameraInput(canvas,getRenderer,isReady,onMove,geometry){
   const pointers=new Map(),point=e=>({x:e.clientX,y:e.clientY});
   const max=r=>Math.max(1800,r.tileset.extentMetres*2.3);
   const doc=canvas.ownerDocument,win=doc?.defaultView;
   const abort=new AbortController(),listener={signal:abort.signal};
   const keys=new Set();
-  let orbit=null,hover=null,frame=0,last=0;
+  let orbit=null,hover=null,frame=0,last=0,focus=null;
   const editing=t=>t?.isContentEditable||t?.closest?.('input,textarea,select,[role="textbox"],.viewer-panel,[role="dialog"]');
   function stop(){
     if(frame)win.cancelAnimationFrame(frame);
-    frame=0;keys.clear();hover=null;
+    frame=0;keys.clear();hover=null;focus=null;
   }
   function advance(){
     const now=performance.now(),dt=Math.min(.1,(now-last)/1000);
     last=now;
-    if(dt>0&&keys.size&&isReady()&&moveKeys(getRenderer().camera,keys,dt,!!orbit))onMove();
+    if(dt>0&&keys.size&&isReady()&&moveKeys(getRenderer().camera,keys,dt,!!orbit)){focus=null;onMove();}
   }
   function tick(){
     frame=0;
@@ -93,13 +116,14 @@ export function bindCameraInput(canvas,getRenderer,isReady,onMove){
   },listener);
   const reset=()=>{stop();pointers.clear();};
   win?.addEventListener('blur',reset,listener);
+  win?.addEventListener('resize',()=>{focus=null;},listener);
   doc?.addEventListener('visibilitychange',reset,listener);
   doc?.addEventListener('focusin',e=>{if(editing(e.target))stop();},listener);
 
   canvas.onpointerdown=e=>{
     if(!isReady())return;
     if(e.button===1)e.preventDefault();
-    hover=null;
+    hover=null;focus=null;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,point(e));
   };
@@ -113,11 +137,13 @@ export function bindCameraInput(canvas,getRenderer,isReady,onMove){
       const old=hover;hover=point(e);
       // Shift alone also works, except while constraining a ruler or placing a point.
       if(old&&e.shiftKey&&!canvas.classList.contains('measure-active')&&!editing(doc.activeElement)){
+        focus=null;
         pan(getRenderer().camera,e.clientX-old.x,e.clientY-old.y,canvas);
         onMove();
       }
       return;
     }
+    focus=null;
     const before=[...pointers.values()],old=pointers.get(e.pointerId);
     pointers.set(e.pointerId,point(e));
     const r=getRenderer(),c=r.camera;
@@ -131,13 +157,33 @@ export function bindCameraInput(canvas,getRenderer,isReady,onMove){
   };
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();},listener);
-  canvas.addEventListener('wheel',e=>{
+  canvas.addEventListener('wheel',async e=>{
     e.preventDefault();if(!isReady())return;
     const r=getRenderer(),c=r.camera;
     const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
-    if(orbit)translate(c,0,-Math.max(-8,Math.min(8,dy*.012)),0);
-    else c.distance=Math.max(8,Math.min(max(r),c.distance*Math.exp(dy*.001)));
-    onMove();
+    if(!dy)return;
+    if(!geometry||!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY)){
+      if(orbit)translate(c,0,-Math.max(-8,Math.min(8,dy*.012)),0);
+      else c.distance=Math.max(8,Math.min(max(r),c.distance*Math.exp(dy*.001)));
+      onMove();return;
+    }
+    const rect=canvas.getBoundingClientRect(),now=performance.now();
+    const x=e.clientX-rect.left,y=e.clientY-rect.top;
+    // One asynchronous read per wheel burst. Keep all deltas while waiting,
+    // but never move a replaced camera or apply a pick after a drag.
+    if(focus?.camera===c&&focus.x===x&&focus.y===y&&now-focus.time<400){
+      focus.time=now;focus.delta+=dy;
+      if(focus.depth===null)return;
+    }else{
+      const pending=focus?.camera===c?focus.delta:0;
+      const request=focus={camera:c,x,y,time:now,delta:dy+pending,depth:null};
+      let hit;
+      try{if(!keys.size)hit=await geometry.pick(x,y);}catch{/* Sky or unavailable depth: use the pivot plane. */}
+      if(focus!==request||!isReady()||getRenderer().camera!==c)return;
+      const z=hit&&geometry.depth(hit.point);
+      request.depth=Number.isFinite(z)&&z>0?z:c.distance;
+    }
+    if(zoomAt(c,geometry,focus,max(r),!!orbit))onMove();
   },{...listener,passive:false});
 
   return {
