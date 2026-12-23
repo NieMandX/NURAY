@@ -322,7 +322,7 @@ async function openViewer(){
     ? await (await import('./riverfront.js?v=1')).prepareRiverfront(renderer,config.catalog)
     : null;
   const interchange=cityTowers && params.get('interchange')!=='0'
-    ? await (await import('./interchange/site.js?v=oasis-1')).prepareSite(renderer,config.catalog)
+    ? await (await import('./interchange/site.js?v=lot8-1')).prepareSite(renderer,config.catalog)
     : null;
   await renderer.open(catalogURL);
   $('engine').value=renderer.state.engine;
@@ -487,6 +487,11 @@ async function openViewer(){
       ['kutuzovsky-14','Кутузовский, 14 · с реки',-1.93,.285,514,[1370,98,-1020]],
       ['kutuzovsky-garden','Кутузовский, 14 · двор',.53,.81,382,[1360,22,-1014]],
       ['two-banks','Оба берега · Сити',1.22,.58,1195,[1092,61,-1186]],
+      ['lot8','LOT 8 · Москва-Сити',-1.42,.51,648,[111,188,-1628]],
+      ['lot8-city','LOT 8 · с высоты',-2.22,.65,757,[115,156,-1618]],
+      ['lot8-terraces','LOT 8 · террасы',1.45,.49,159,[124,15,-1614]],
+      ['lot8-court','LOT 8 · двор',1.73,.65,100,[126,5,-1611]],
+      ['lot8-street','LOT 8 · у эстакады',-1.66,.19,164,[102,13,-1623]],
       ['aurus','AURUS · Москва-Сити',2.87,.64,737,[184,219,-1507]],
       ['aurus-city','AURUS · со стороны Сити',-1.10,.49,725,[186,177,-1506]],
       ['aurus-pond','AURUS · от пруда',2.52,.24,198,[196,42,-1509]],

@@ -91,8 +91,49 @@ export function withReplacement(site,release){
   return {...site,chunks:site.chunks.filter(c=>c!==matches[0])};
 }
 
+// The two parcels previously left open in the interchange have no massing
+// nodes. Replace only the matching terrain meshes with their excavated versions.
+export function withLot8(site,lot){
+  if(lot.siteSha256!==site.packSha256 || !lot.terrain.length)
+    throw Error('LOT 8 · неверная версия рельефа');
+  const removed=new Set();
+  for(const src of lot.terrain){
+    const c=site.chunks.find(x=>x.id===src.id);
+    const patch=lot.chunks.filter(x=>x.id===src.id);
+    if(!c||removed.has(src.id)||c.category!=='land'||c.name!=='land'||
+       ['name','tileId','triangles','sha256'].some(k=>src[k]!==c[k])||
+       patch.length!==1||patch[0].tileId!==c.tileId||patch[0].category!=='land')
+      throw Error('LOT 8 · грунт не совпадает с исходным участком');
+    removed.add(c.id);
+  }
+  return {...site,chunks:site.chunks.filter(c=>!removed.has(c.id))};
+}
+
+// On GPUs with a small texture array the full Moscow palette is already
+// resident. Reuse its finishes with individual tint, retaining chunk opacity.
+export function setupLot8(data,lot,limit){
+  if(data.materials.length!==lot.materialOffset||!lot.origin.every((v,i)=>v===data.origin[i]))
+    throw Error('LOT 8 · несовместимая привязка');
+  if(lot.materialOffset+lot.materials.length<=limit){
+    registerMaterials(data,lot);
+    return;
+  }
+  for(const c of lot.chunks)if(c.compactSha256){
+    c.geometryUpdate={resultSha256:c.compactSha256,apply(bytes,offset){
+      if(offset!==0||bytes.byteLength<c.vertexBytes)throw Error('LOT 8 · неполный блок');
+      const words=new Uint32Array(bytes.buffer,bytes.byteOffset,c.vertexBytes/4);
+      const floats=new Float32Array(words.buffer,words.byteOffset,words.length);
+      for(let j=6;j<words.length;j+=8){
+        const [index,tint]=lot.compact[(words[j]&0x7fffffff)-lot.materialOffset];
+        words[j]=index|0x80000000;
+        floats[j+1]=tint;
+      }
+    }};
+  }
+}
 export async function prepareSite(renderer,catalog){
-  const release=await (await fetchSite('../aurus/oasis.json')).json();
+  const [release,lot]=await Promise.all(['../aurus/oasis.json','../lot8/lot8.json'].map(async path=>(await fetchSite(path)).json()));
+  if(lot.catalog!==catalog)throw Error('LOT 8 · несовместимый каталог');
   if(release.catalog!==catalog)throw Error('AURUS · несовместимый каталог');
   await renderer.prepareGlazing?.();
   for(const m of release.materials)if(m.texture)m.texture=new URL('../aurus/'+m.texture,import.meta.url).href;
@@ -100,18 +141,28 @@ export async function prepareSite(renderer,catalog){
   renderer.updateCatalog=data=>{
     previous?.call(renderer,data);
     registerMaterials(data,release);
+    setupLot8(data,lot,renderer.device?.limits.maxTextureArrayLayers??Infinity);
   };
-  return ()=>loadSite(renderer,catalog,release);
+  return ()=>loadSite(renderer,catalog,release,lot);
 }
 
-export async function loadSite(renderer,catalog,release){
+export async function loadSite(renderer,catalog,release,lot){
   const [doc,pack]=await Promise.all([fetchSite('site.json').then(r=>r.json()),fetchSite('site.bin').then(r=>r.arrayBuffer())]);
   if(doc.catalog!==catalog)throw Error('Развязка · выпуск города не совпадает');
   if(release){
-    const updated=withReplacement(doc,release);
-    const addition=await (await fetchSite('../aurus/oasis.bin')).arrayBuffer();
+    const base=withReplacement(doc,release);
+    const updated=lot?withLot8(base,lot):base;
+    const [addition,lotPack]=await Promise.all([
+      fetchSite('../aurus/oasis.bin').then(r=>r.arrayBuffer()),
+      lot&&fetchSite('../lot8/lot8.bin').then(r=>r.arrayBuffer())
+    ]);
     await registerSite(renderer,updated,pack);
     await registerSite(renderer,release,addition);
+    if(lot){
+      await registerSite(renderer,lot,lotPack);
+      renderer.streamStats.requests+=2;
+      renderer.streamStats.downloadBytes+=lotPack.byteLength;
+    }
     renderer.streamStats.requests+=2;
     renderer.streamStats.downloadBytes+=addition.byteLength;
   }else await registerSite(renderer,doc,pack);
