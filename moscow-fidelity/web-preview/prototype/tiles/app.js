@@ -13,10 +13,12 @@ import {createStatsPanel} from './viewer-stats.js?v=gs-16';
 import {viewerDefaults,catalogKey,defaultSunPreset} from '../../src/district/viewer-defaults.js?v=guryanova-1';
 import {readAssetJSON} from '../../src/district/asset-fetch.js?v=asset-delivery-1';
 const $=id=>document.getElementById(id),showStats=createStatsPanel();
-const project=document.querySelector('base[data-project]')?.dataset.project || new URLSearchParams(location.search).get('project');
+const cityEditor=document.querySelector('base[data-editor="moscow-city"]')!==null;
+const pageParams=new URLSearchParams(cityEditor?'layout=sectors&renderer=webgpu&engine=raster':location.search);
+const project=document.querySelector('base[data-project]')?.dataset.project || pageParams.get('project');
 const fixedDistrict=['ramenki','guryanova','ekaterinburg'].includes(project);
-let mergedMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='merged';
-let manualMode=!fixedDistrict&&new URLSearchParams(location.search).get('layout')==='sectors';
+let mergedMode=!fixedDistrict&&pageParams.get('layout')==='merged';
+let manualMode=!fixedDistrict&&pageParams.get('layout')==='sectors';
 let canvas=$('scene'),renderer,measureTools,massingTools,navigation;
 let resumeTileLoad,mobileWhole=false;
 let initialized=false,pending=false,draining=false,layerChanging=false,debounce,currentDrain=Promise.resolve();
@@ -167,7 +169,7 @@ async function openViewer(){
   // Only this small configuration changes when assets move to cloud storage.
   const configURL=new URL(fixedDistrict?`../../${project}/config.json`:'config.json',import.meta.url),response=await fetch(configURL,{cache:'no-store'});
   if(!response.ok)throw Error('Не найдена настройка источника сцены');
-  const config=await response.json(),params=new URLSearchParams(location.search);
+  const config=await response.json(),params=pageParams;
   const preview=!fixedDistrict&&params.get('catalog');
   if(preview){
     if(!/^assets[-a-z0-9]+\/tileset\.json$/.test(preview))throw Error('Неверный адрес локального каталога');
@@ -241,11 +243,11 @@ async function openViewer(){
   const alternate=new URL(location.href);if(mergedMode)alternate.searchParams.set('layout',config.manualCatalogs?.[config.catalog]?'sectors':'tiles');else{alternate.searchParams.set('layout','merged');alternate.searchParams.set('renderer','webgpu');}$('layout-link').href=alternate.href;$('layout-link').textContent=mergedMode&&config.manualCatalogs?.[config.catalog]?'Загрузить только выбранный сектор':mergedMode?'Открыть тайловую версию':'Открыть всю карту · большая загрузка';
   $('layout-link').hidden=!mergedMode;
   if(fixedDistrict && !mergedMode)$('layout-link').removeAttribute('href');
-  if(!mergedMode&&!fixedDistrict)fetch(new URL('merged/metadata.json',catalogURL),{method:'HEAD'}).then(r=>{$('layout-link').hidden=!r.ok;}).catch(()=>{});
+  if(!mergedMode&&!fixedDistrict&&!cityEditor)fetch(new URL('merged/metadata.json',catalogURL),{method:'HEAD'}).then(r=>{$('layout-link').hidden=!r.ok;}).catch(()=>{});
   const isKursk=approvedDefaults.id.startsWith('kursk-');
   const header=document.querySelector('.viewer-header');
-  header.classList.toggle('viewer-header-centered',isPetersburg||isKursk||fixedDistrict);
-  header.classList.toggle('viewer-header-petersburg',isPetersburg||fixedDistrict);
+  header.classList.toggle('viewer-header-centered',isPetersburg||isKursk||fixedDistrict||cityEditor);
+  header.classList.toggle('viewer-header-petersburg',isPetersburg||fixedDistrict||cityEditor);
   if(fixedDistrict)$('region-title').textContent=config.title;
   if(isPetersburg)$('region-title').textContent='Санкт-Петербург · SSA · LSR';
   if(isKursk)$('region-title').textContent='SSA · KURSK';
@@ -365,7 +367,7 @@ async function openViewer(){
   }
   if(isGL&&!mobileWhole)for(const button of document.querySelectorAll('[data-view="overview"]'))button.textContent='Обзор окрестностей';
   views.center.target=mergedMode?target:[bounds[0]+data.tileSizeM*Math.floor((data.grid?.columns??2)/2)-ox,0,oy-bounds[1]-data.tileSizeM*Math.floor((data.grid?.rows??2)/2)];
-  const title=fixedDistrict?config.title:manualMode?'Москва · сектор 3 × 3 км':data.radiusM?`${data.regionName} · радиус ${data.radiusM/1000} км`:`${data.regionName||'Участок'} · ${data.extentMetres/1000} × ${data.extentMetres/1000} км`;
+  const title=cityEditor?$('region-title').textContent:fixedDistrict?config.title:manualMode?'Москва · сектор 3 × 3 км':data.radiusM?`${data.regionName} · радиус ${data.radiusM/1000} км`:`${data.regionName||'Участок'} · ${data.extentMetres/1000} × ${data.extentMetres/1000} км`;
   document.title=`Inn.vision · ${title}`;
   if(!isPetersburg&&!isKursk)$('region-title').textContent=title;
   const regionName=data.regionName||'Кутузовская',isMoscow=!fixedDistrict&&approvedDefaults.id.startsWith('moscow-');
@@ -376,7 +378,15 @@ async function openViewer(){
     $('streaming-note').textContent='При перемещении камеры остальная карта не загружается. Добавляйте участки на схеме выше. Общий план возвращает к начальному квадрату.';
     $('stats-scope').textContent='Счётчики относятся только к загруженным выбранным участкам.';
     $('backend-note').textContent=isGL?'WebGL 2 · выбранные участки с ограничением памяти устройства. Полная детализация выбранной территории — в WebGPU.':'WebGPU · выбранные участки. Свет, материалы, вода и инстансы сохранены.';
-    installAreaPicker(renderer,async ids=>{
+    if(cityEditor){
+      $('region-subtitle').textContent='Москва-Сити · 3 × 3 км';
+      $('streaming').selectedOptions[0].textContent='Весь участок 3 × 3 км';
+      $('streaming-note').textContent='Правки сохраняются в этом браузере. Для другого компьютера скачайте проект JSON.';
+      $('backend').disabled=true;
+      for(const option of $('engine').options)option.disabled=option.value!=='raster';
+      $('engine').disabled=true;
+      $('backend-note').textContent=isGL?'Режим просмотра. Для редактирования нужен WebGPU.':'Редактор работает в WebGPU с растеризацией.';
+    }else installAreaPicker(renderer,async ids=>{
       layerChanging=true;$('settings').disabled=true;
       const previous=renderer.manualTiles;
       try{await currentDrain;await hydrateAreas(renderer,ids);renderer.manualTiles=ids;await renderer.updateTiles(renderer.chooseTiles());renderer.publish(true);}
@@ -577,8 +587,19 @@ async function openViewer(){
     massingTools=installMassingTools(renderer,geometry,$('massing-edit'));
   }
   distanceButton.disabled=false;areaButton.disabled=false;
-  if(cityTowers)installSectorDownloads();
+  if(cityTowers&&!cityEditor)installSectorDownloads();
   initialized=true;$('measure-scene').disabled=false;$('settings').disabled=false;$('views').disabled=false;$('area-picker').disabled=false;$('loading').hidden=true;renderer.publish(true);
+  if(cityEditor){
+    if(isGL){
+      const notice=document.createElement('p');
+      notice.className='shell-notice';notice.setAttribute('role','status');
+      notice.textContent='Только просмотр. Для редактирования откройте страницу в браузере с поддержкой WebGPU.';
+      document.body.append(notice);
+    }else{
+      const {install}=await import('./road-editor/editor.js');
+      install({r:renderer,canvas,geometry,moved,overview:views.overview,auto:true});
+    }
+  }
 }
 function installSectorDownloads(){
   let busy=false,notice,timer;

@@ -1,0 +1,85 @@
+import {distance,isWater,makeEdit,validRing,profile} from './shapes.js';
+
+export const release='moscow-city-20261108-r1';
+export const storageKey='nuray:studio:'+release+':v1';
+export const banks={grass:'Травяной откос',quay:'Набережная',rail:'Набережная с перилами',parapet:'Каменный парапет'};
+export const limits={
+  edit:[2,40,-6,6],street:[3,42,-5,5],bridge:[4,42,3,32],tunnel:[4,32,-32,-6],
+  river:[3,180,-6,2],pond:[8,8,-6,2],
+};
+export function within(p,[l,t,r,b]){
+  return p[0]>=l&&p[0]<=r&&p[2]>=t&&p[2]<=b;
+}
+export function encode(edits,city){
+  return JSON.stringify({schema:1,release,origin:city.origin,bounds:city.bounds,edits});
+}
+export function decode(raw,city){
+  const doc=JSON.parse(raw);
+  if(doc.schema!==1||doc.release!==release||JSON.stringify(doc.origin)!==JSON.stringify(city.origin)||
+    JSON.stringify(doc.bounds)!==JSON.stringify(city.bounds)||!Array.isArray(doc.edits))throw Error('Нужен проект Москва-Сити 3 × 3 км, версия 1');
+  const ids=new Set();
+  return doc.edits.map(s=>{
+    function check(ok){if(!ok)throw Error('Проверьте параметры и границы объекта');}
+    check(Object.hasOwn(limits,s.type)&&typeof s.id==='string'&&!ids.has(s.id));ids.add(s.id);
+    const [min,max,low,high]=limits[s.type];
+    check(Number.isFinite(s.width)&&s.width>=min&&s.width<=max&&Number.isFinite(s.height)&&s.height>=low&&s.height<=high);
+    const edit=s.type==='edit';
+    function points(ps){
+      check(Array.isArray(ps)&&ps.length>=2&&ps.length<=2048);
+      let len=0;
+      ps.forEach((p,i)=>{
+        check(Array.isArray(p)&&p.length===(edit?4:3)&&p.every(Number.isFinite)&&within(p,city.bounds)&&Math.abs(p[1])<500);
+        if(i)len+=distance(ps[i-1],p);
+      });
+      check(len<12000);
+    }
+    points(s.points);
+    const level=edit?city.roads.find(r=>r.id===s.id)?.level:s.type==='bridge'?1:s.type==='tunnel'?-1:0;
+    const section=s.profile??profile(level);
+    const between=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+    check(between(section.left,.25,8)&&between(section.right,.25,8)&&between(section.slope,-6,6)&&between(section.curb,0,.4));
+    const line=section.outline;
+    check(Array.isArray(line)&&line.length>=2&&line.length<=32&&line[0][0]===-1&&line.at(-1)[0]===1);
+    line.forEach(([x,y],i)=>check(between(y,level<0?3:.2,level<0?9:6)&&between(x,-1,1)&&(!i||x>line[i-1][0])));
+    if(edit){
+      const road=city.roads.find(r=>r.id===s.id);check(road);
+      const original=makeEdit(road);
+      points(s.base);check(s.base.length===s.points.length);
+      // Extra control points can only subdivide a source segment.
+      let j=0,last=0;
+      s.base.forEach((p,i)=>{
+        const a=original.base[j],b=original.base[j+1];
+        const t=distance(p,a)/(distance(a,b)||1);
+        check(t>=last-.00001&&t<=1.00001&&p.every((x,k)=>Math.abs(x-a[k]-t*(b[k]-a[k]))<.001));
+        check(p[3]===s.points[i][3]&&distance(p,s.points[i])<=12.01&&Math.abs(p[1]-s.points[i][1])<=6.01);
+        last=t;
+        if(!i||i===s.base.length-1)check(p.every((v,k)=>v===s.points[i][k])&&(!i?t===0:t>.99999));
+        if(t>.999999&&j<original.base.length-2){j++;last=0;}
+      });
+      check(j===original.base.length-2);
+      return {...original,points:s.points,base:s.base,height:s.height,width:s.width,profile:section};
+    }
+    check(/^new-[a-zA-Z0-9-]+$/.test(s.id)&&Number.isFinite(s.datum)&&Math.abs(s.datum)<500);
+    if(isWater(s)){
+      check(s.type!=='pond'||validRing(s.points));
+      check(Array.isArray(s.banks)&&s.banks.length===s.points.length-(s.type==='pond'?0:1)&&
+        s.banks.every(row=>Array.isArray(row)&&row.length===2&&row.every(k=>Object.hasOwn(banks,k))));
+    }
+    return {type:s.type,id:s.id,points:s.points,level,profile:section,
+      height:s.height,width:s.width,datum:s.datum,banks:isWater(s)?s.banks:[]};
+  });
+}
+export function history(initial=[]){
+  let rows=initial;
+  const past=[],future=[];
+  function set(next){
+    if(JSON.stringify(rows)===JSON.stringify(next))return;
+    past.push(rows);if(past.length>60)past.shift();future.length=0;rows=next;
+  }
+  return {
+    get edits(){return rows;},get undoable(){return !!past.length;},get redoable(){return !!future.length;},
+    replace:set,
+    undo(){if(past.length){future.push(rows);rows=past.pop();}},
+    redo(){if(future.length){past.push(rows);rows=future.pop();}},
+  };
+}

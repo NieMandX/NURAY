@@ -6,8 +6,8 @@ import {projectPage} from './project.mjs';
 const root = 'https://niemandx.github.io/NURAY/';
 const html = path => readFileSync(new URL('../../moscow-fidelity/web-preview/' + path + '/index.html', import.meta.url), 'utf8');
 
-test('Published entry points yield twelve distinct projects without duplicate redirect hits', () => {
-  const paths = ['ramenki', 'guryanova', 'ekaterinburg', 'Avia', 'severny-namyv',
+test('Published entry points yield thirteen distinct projects without duplicate redirect hits', () => {
+  const paths = ['moscow-city-editor', 'ramenki', 'guryanova', 'ekaterinburg', 'Avia', 'severny-namyv',
     'tree', 'tree/autumn-100k', 'tree/maple', 'vegetation-study'];
   const titles = new Set();
   for (const path of paths) {
@@ -24,7 +24,7 @@ test('Published entry points yield twelve distinct projects without duplicate re
     assert.equal(page.url, from.href);
     titles.add(page.title);
   }
-  assert.equal(titles.size, 12);
+  assert.equal(titles.size, 13);
   for (const path of ['', 'privacy/', 'tests/', 'prototype/tiles/?catalog=unknown']) {
     assert.equal(projectPage(new URL(root + path)), undefined);
   }

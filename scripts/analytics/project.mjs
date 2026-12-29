@@ -2,6 +2,7 @@
 // Do not forward arbitrary query strings (camera, layers, catalog, variant etc).
 const projects = new Map([
   ['moscow', 'Москва · Сити'],
+  ['moscow-city-editor', 'Москва · Сити · Редактор'],
   ['ramenki', 'Москва · Раменки'],
   ['guryanova', 'Москва · Гурьянова'],
   ['spb', 'Санкт-Петербург'],

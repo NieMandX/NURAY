@@ -6,7 +6,7 @@ SOURCE = Path(__file__).resolve().parent / 'analytics'
 WEB = SOURCE.parents[1] / 'moscow-fidelity/web-preview'
 # Root, Moscow, Kursk and St Petersburg redirect to prototype/tiles.
 VIEWERS = (
-    'prototype/tiles', 'ramenki', 'guryanova', 'ekaterinburg', 'Avia',
+    'prototype/tiles', 'moscow-city-editor', 'ramenki', 'guryanova', 'ekaterinburg', 'Avia',
     'severny-namyv', 'tree', 'tree/autumn-100k', 'tree/maple', 'vegetation-study',
 )
 # Some viewers set <base> to the shared template, so use a root-relative URL.

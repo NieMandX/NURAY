@@ -1,0 +1,73 @@
+import {limits,banks} from './project.js';
+import {isWater,ringArea,samples} from './shapes.js';
+
+export const names={select:'Выбор',street:'Дорога',bridge:'Мост / эстакада',tunnel:'Тоннель',river:'Река',pond:'Пруд'};
+const paths={
+  editor:'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4M3 5h6M6 2v6',
+  select:'M5 3l15 10-7 1-3 7z',
+  street:'M8 3 3 21m13-18 5 18M12 4v3m0 4v3m0 4v3',
+  bridge:'M2 14h20M6 20V5m12 15V5M2 11l4-5q6 10 12 0l4 5M3 20h6m6 0h6',
+  tunnel:'M2 20v-7a10 10 0 0 1 20 0v7h-4v-7a6 6 0 0 0-12 0v7zM10 20l1-5m3 5-1-5',
+  river:'M3 3c16 5-6 13 9 18m0-18c15 7-6 13 9 18',
+  pond:'M4 11q-3-7 6-7c4 0 3 5 8 5 6 0 4 12-5 11C3 20 1 17 4 11zM8 14q4 3 8 0',
+  undo:'M9 5l-6 6 6 6M3 11h11q7 0 7 8',redo:'M15 5l6 6-6 6m6-6H10q-7 0-7 8',
+  compare:'M12 2v20M9 5H3v14h6m6-14h6v14h-6',
+  focus:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6m-3-3v6',
+  close:'M6 6l12 12M6 18 18 6',fold:'M5 15l7-7 7 7',
+  save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',load:'M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4',
+  home:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8v8H8z',
+};
+export const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+const btn=(action,label,text='')=>'<button data-do="'+action+'" aria-label="'+label+'" title="'+label+'">'+
+  (paths[action]?icon(action):'')+(text?'<span>'+text+'</span>':'')+'</button>';
+export function shell(){
+  return '<div class="rd-bar" role="toolbar" aria-label="Инструменты проекта">'+
+    Object.entries(names).map(([k,v])=>btn(k,v,v)).join('')+'<i></i>'+
+    btn('undo','Отменить ⌘Z')+btn('redo','Повторить ⇧⌘Z')+btn('compare','Показать исходную сцену','До')+'</div>'+
+    '<section class="rd-panel" aria-label="Параметры проекта"><div class="rd-head"><strong>Редактор участка</strong>'+
+    btn('home','Весь участок 3 × 3 км')+btn('fold','Свернуть параметры')+btn('close','Закрыть редактор')+'</div>'+
+    '<div class="rd-inside"><div class="rd-content"></div><div class="rd-footer"><div><b></b><small></small></div>'+
+    btn('load','Открыть проект JSON')+btn('save','Скачать проект JSON')+'<input type="file" accept=".json" hidden></div></div></section>'+
+    '<div class="rd-hint"></div><div class="rd-toast" role="status" hidden></div>';
+}
+const fmt=v=>Math.round(v*100)/100;
+function slider(id,label,unit,min,max,value,step=.05){
+  return '<label class="rd-slider"><span>'+label+'</span>'+
+    '<input aria-label="'+label+'" data-param="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+fmt(value)+'">'+
+    '<input aria-label="'+label+', '+unit+'" data-param="'+id+'" type="number" step="any" min="'+min+'" max="'+max+'" value="'+fmt(value)+'"><small>'+unit+'</small></label>';
+}
+export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits}){
+  if(compare)return '<h3>Исходная сцена</h3><p>Правки временно скрыты.</p>'+btn('compare','Показать проект','К проекту');
+  if(mode!=='select')return '<h3>'+names[mode]+'</h3><p>'+(mode==='pond'?'Обведите берег пруда. Замкните контур кликом по первой точке.':
+    'Отметьте начало, изгибы и конец '+({bridge:'эстакады',tunnel:'тоннеля',street:'дороги',river:'русла'})[mode]+'.')+'</p>'+
+    '<div class="rd-row"><span>Точек · '+points.length+'</span>'+btn('cancel','Отмена','Отмена')+
+    '<button class="rd-primary" data-do="finish" '+(points.length<(mode==='pond'?3:2)?'disabled':'')+'>Готово</button></div>';
+  const layer='<label class="rd-row rd-layer">Выбор<select aria-label="Уровень выбора" data-filter>'+
+    [['all','Все уровни'],['0','На земле'],['1','Эстакады'],['-1','Тоннели'],['water','Водоёмы'],['axis','Оси без покрытия']].map(([k,v])=>'<option value="'+k+'" '+(k===filter?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
+  if(!s)return layer+'<h3>Москва-Сити · 3 × 3 км</h3><p>'+(filter==='axis'?'Пунктиром показаны оси без подтверждённого покрытия. Выберите ось, чтобы создать полотно.':'Выберите дорогу на карте или начните новый объект на панели сверху.')+'</p>'+
+    btn('sample','Приблизить дорогу','К дороге')+(edits.length?'<hr>'+btn('last','Перейти к правке','К последней правке'):'');
+  const title=s.type==='edit'?(s.level>0?'Эстакада':s.level<0?'Тоннель':'Дорога'):names[s.type];
+  const [min,max,low,high]=limits[s.type],pond=s.type==='pond',water=isWater(s);
+  const fixed=s.base&&(node===0||node===s.points.length-1);
+  const path=samples(s);
+  const pr=s.profile;
+  const section=water?'':'<details class="rd-section" '+(expanded?'open':'')+'><summary>Поперечный профиль</summary>'+
+    '<div class="rd-presets"></div><svg viewBox="0 0 256 112" aria-label="Разрез дороги"></svg><div class="rd-row" data-outline></div>'+
+    (s.level>0?'<div class="rd-presets">'+btn('under','Камера под пролётом','Под пролёт')+btn('focus','Вернуться к виду сверху','Сверху')+'</div>':'')+
+    (s.level>0||s.type==='tunnel'?'<p>Перетащите вершины '+(s.level>0?'низа плиты':'свода')+' на разрезе.</p>':'')+
+    (s.level<0?'':'<small>'+(s.level?'Вынос плиты':'Ширина тротуара')+'</small>'+slider('left','Слева','м',.25,8,pr.left)+slider('right','Справа','м',.25,8,pr.right)+slider('curb','Бордюр','м',0,.4,pr.curb,.01))+
+    slider('slope','Уклон','%',-6,6,pr.slope,.1)+'</details>';
+  const shore=water?'<div class="rd-bank">'+(pond?'':'<div class="rd-sides">'+btn('leftBank','Левый берег','Левый')+btn('rightBank','Правый берег','Правый')+'</div>')+
+    '<label>Берег · сегмент '+(edge+1)+'<select data-bank>'+Object.entries(banks).map(([k,v])=>'<option value="'+k+'" '+(s.banks[edge][bank]===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>':'';
+  return layer+'<div class="rd-row"><div><h3>'+title+'</h3><small>'+
+    (pond?Math.abs(Math.round(ringArea(s.points)))+' м²':Math.round(path.at(-1).l)+' м')+' · точек '+s.points.length+(s.level?' · ур. '+(s.level>0?'+':'')+s.level:'')+
+    '</small></div>'+btn('focus','Приблизить объект')+'</div><hr>'+
+    (pond?'':slider('width',s.estimated?'Ширина ≈':'Ширина','м',min,max,s.width,.1))+
+    slider('height',water?'Уровень Δ':'Высота Δ','м',low,high,s.height,.1)+
+    (water?'':fixed?'<p>Конец закреплён на стыке дорог.</p>':slider('node','Точка '+(node+1)+' Δ','м',-6,6,s.points[node][1]-(s.base?.[node][1]??s.datum)))+
+    (s.estimated?'<p>Ширина оценочная. Проверьте края по покрытию.</p>':'')+shore+section+
+    '<div class="rd-check"></div><hr><div class="rd-row">'+btn('split','Разделить сегмент '+(edge+1),'+ Точка')+
+    (!s.base&&!edits.some(item=>item.id===s.id)?btn('build','Создать полотно','Создать'):
+      btn('remove',s.base?'Сбросить правки дороги':'Удалить объект',s.base?'Сбросить':'Удалить'))+
+    '<button data-do="cancel" title="Снять выделение" aria-label="Снять выделение">'+icon('close')+'</button></div>';
+}
