@@ -33,6 +33,33 @@ function topology(s){
   if(s.base&&!s.knots)s.knots=s.points.map((_,i)=>i);
 }
 function offsets([a,b,c,d]){return [diff(b,a),diff(c,d)];}
+export function arms(s,i){
+  if(s.type==='pond'||locked(s,i))return [];
+  return [-1,1].flatMap(sign=>{
+    const j=sign<0?i-1:i,k=sign<0?1:0;
+    if(!s.points[i+sign])return [];
+    const automatic=offsets(controls(s.points,j));
+    const [x,,z]=(s.arcs?.[j]??automatic)[k];
+    return [{sign,j,k,x,z,automatic}];
+  });
+}
+// Edit plan curvature only. Keep the opposite arm collinear at its own length.
+export function aim(s,i,arm,x,z){
+  const len=Math.hypot(x,z);
+  if(arm&&len<.001)return;
+  for(const a of arms(s,i)){
+    if(!arm&&!s.arcs?.[a.j])continue;
+    const arcs=s.arcs??=Array(s.points.length-1).fill(null);
+    const pair=arcs[a.j]??=a.automatic.map(v=>v.slice());
+    if(!arm){
+      pair[a.k]=a.automatic[a.k];
+      if(JSON.stringify(pair)===JSON.stringify(a.automatic))arcs[a.j]=null;
+    }else{
+      const length=a.sign===arm.sign?Math.min(len,.75*distance(s.points[i],s.points[i+a.sign])):-Math.hypot(a.x,a.z);
+      pair[a.k]=[length*x/len,pair[a.k][1],length*z/len];
+    }
+  }
+}
 export function split(s,i,t=.5){
   const ps=s.points,ring=s.type==='pond',k=(i+1)%ps.length;
   if(ps.length>=2048||!ps[i]||(!ring&&!k)||!(t>0&&t<1))return false;
@@ -88,6 +115,20 @@ export function influence(s,i,radius){
     const u=d/(radius+1);
     return 1-u*u*(3-2*u);
   });
+}
+// The viewer is Y-up. X and Z are the two plan coordinates.
+export function liftNodes(s,start,weights,index,metres){
+  if(locked(s,index)||s.type==='river'||s.type==='pond')return 0;
+  const limit=(j,delta)=>{
+    const y=start[j][1],origin=anchor(s,j)?.[1]??s.datum;
+    // A new trace may already climb more than six metres above its datum.
+    return Math.max(Math.min(y,origin-6),Math.min(Math.max(y,origin+6),y+delta))-y;
+  };
+  const applied=limit(index,metres);
+  for(let i=0;i<start.length;i++){
+    if(weights[i]&&!locked(s,i))s.points[i][1]=start[i][1]+limit(i,applied*weights[i]);
+  }
+  return applied;
 }
 // Always evaluate from the drag snapshot. The final curve must not depend
 // on how many pointermove events the browser delivered on the way.

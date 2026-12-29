@@ -29,7 +29,8 @@ exports.handler=async(event,context)=>{
     revision!==null&&!/^"[a-f0-9-]{16,80}"$/i.test(revision)))return reply(400);
   const token=context.token?.access_token;
   if(!token||!BUCKET)return reply(503);
-  const headers={Authorization:'Bearer '+token,'Cache-Control':'no-store'};
+  // Use the object's own strong ETag for If-Match, not the weak tag of a gzip response.
+  const headers={Authorization:'Bearer '+token,'Cache-Control':'no-store','Accept-Encoding':'identity'};
   if(write){
     headers['Content-Type']='application/json';
     if(revision)headers['If-Match']=revision;else headers['If-None-Match']='*';

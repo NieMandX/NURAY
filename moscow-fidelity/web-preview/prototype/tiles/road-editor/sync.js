@@ -101,18 +101,21 @@ export function projectSync({city,notify,send=request,keys=keyring,store}){
       if(!same)await keys(candidate);
       pair=candidate;busy=false;
       const divergent=next&&JSON.stringify(doc?.edits??[])!==JSON.stringify(next.edits);
-      if(!choice&&((same&&dirty&&remote.revision!==revision)||(!same&&doc?.edits.length&&divergent))){
+      // The service can be provisioned with an empty project before the first pairing.
+      const seed=next&&!next.edits.length&&!next.view;
+      if(!same&&seed&&doc?.edits.length)dirty=true;
+      if(!choice&&((same&&dirty&&remote.revision!==revision)||(!same&&!seed&&doc?.edits.length&&divergent))){
         if(!same){revision=null;dirty=true;}
         if(next&&JSON.stringify(doc)===JSON.stringify(next)){dirty=false;}
         else{cache();conflict();return;}
       }
       if(choice==='cloud'&&!next)throw Error('Нет проекта');
-      if(next&&choice!=='local'&&(!dirty||choice==='cloud')){
+      if(next&&(!dirty||choice==='cloud')){
         if(divergent)backup();
         doc=next;dirty=false;
       }
       blocked=false;revision=remote.revision;
-      if(doc&&(!next||choice==='local'))dirty=true;
+      if(doc&&!next)dirty=true;
       if(doc)cache();
       if(dirty)await flush();else report('В облаке');
       return doc;

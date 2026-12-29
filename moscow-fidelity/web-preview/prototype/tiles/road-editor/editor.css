@@ -53,6 +53,9 @@
 .rd-soft{display:grid;grid-template-columns:1fr 64px;gap:7px;margin:2px 0 12px}
 .rd-soft button{justify-content:flex-start;padding-inline:9px}
 .rd-soft select{width:100%;font-variant-numeric:tabular-nums}
+.rd-soft:has([data-do=vertical]){grid-template-columns:1fr 62px 34px;gap:6px}
+.rd-soft:has([data-do=vertical]) [data-do=soft]{padding-inline:6px;gap:4px;justify-content:center}
+.rd-soft [data-do=vertical]{padding:4px;justify-content:center}
 .rd-ui [data-do=erase]:enabled:hover{background:#713e39;color:#fff4ed}
 .rd-ui [data-do=erase] svg{width:16px}
 .rd-panel{width:284px}

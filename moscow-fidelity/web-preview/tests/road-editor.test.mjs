@@ -196,3 +196,49 @@ test('coalesces edits in flight, restores unsent changes after network loss',asy
   online=false;first.save(draft(10));await first.flush();assert.ok(a.state().dirty);
   online=true;await first.flush();assert.equal((await a.open().start()).edits[0].width,10);
 });
+
+import {liftNodes} from '../prototype/tiles/road-editor/spline.js';
+test('vertical drag preserves the plan and falls off from a fixed height snapshot',()=>{
+  const s=makeEdit({...row,points:Array.from({length:11},(_,i)=>[-50+i*10,i/2,1,8])});
+  const start=structuredClone(s.points),w=influence(s,5,4);
+  assert.equal(liftNodes(s,start,w,5,2),2);
+  assert.equal(s.points[5][1],4.5);
+  for(let i=0;i<11;i++){
+    for(const k of [0,2,3])assert.equal(s.points[i][k],start[i][k]);
+    assert.ok(Math.abs(s.points[i][1]-start[i][1]-w[i]*2)<1e-8);
+  }
+  assert.equal(liftNodes(s,start,w,5,8),6);
+  assert.equal(liftNodes(s,start,w,5,-12),-6);
+  liftNodes(s,start,w,5,0);
+  assert.deepEqual(s.points,start);
+  assert.equal(liftNodes(s,start,w,0,3),0);
+  const bridge=makeNew('bridge','new-1',crossing);
+  liftNodes(bridge,structuredClone(bridge.points),influence(bridge,1,0),1,1.3);
+  assert.equal(bridge.points[1][1],1.3);
+  const river=makeNew('river','new-2',crossing);
+  assert.equal(liftNodes(river,structuredClone(river.points),influence(river,1,0),1,2),0);
+});
+
+import {arms,aim} from '../prototype/tiles/road-editor/spline.js';
+test('the two planar tangent handles share direction, not length, and preserve height',()=>{
+  const s=makeEdit(row),start=structuredClone(s.points);
+  const automatic=arms(s,1);
+  aim(s,1,automatic[1],5,4);
+  const [a,b]=arms(s,1);
+  assert.ok(Math.abs(a.x*b.z-a.z*b.x)<1e-8);
+  assert.ok(a.x*b.x+a.z*b.z<0);
+  assert.deepEqual(s.points,start);
+  assert.equal(arms(s,0).length,0);
+  assert.deepEqual(decode(encode([s],city),city)[0].arcs,s.arcs);
+  aim(s,1,null);
+  assert.deepEqual(arms(s,1),automatic);
+});
+test('a project on the first device seeds the empty cloud without replacing an edited version',async()=>{
+  let project=JSON.parse(encode([],city)),revision='seed';
+  const client=fakeEditor(async(_,rev,p)=>{
+    if(!p)return {revision,project};
+    assert.equal(rev,'seed');revision='new';project=p;return {revision};
+  });
+  const a=client.open();await a.start();a.save(draft(12));await a.connect({id:'m'});
+  assert.equal(project.edits[0].width,12);
+});

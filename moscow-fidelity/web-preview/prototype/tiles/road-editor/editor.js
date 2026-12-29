@@ -1,4 +1,4 @@
-import {anchor,locked,influence,translateNodes,removeNode} from './spline.js';
+import {aim,anchor,locked,influence,translateNodes,liftNodes,removeNode} from './spline.js';
 import {clamp,clearance,distance,isWater,makeEdit,makeNew,samples,split,validRing,box} from './shapes.js';
 import {history,decode,encode,within} from './project.js';
 import {projectSync,parseKey} from './sync.js';
@@ -22,7 +22,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   const panel=q('.rd-content'),status=q('.rd-footer b'),info=q('.rd-footer small'),hint=q('.rd-hint');
   const layer=overlay(canvas,geometry);layer.sheet.hidden=true;
   let city,log=history(),active=false,fold=false,mode='select',node=0,edge=0,bank=0,filter='all',expanded=false;
-  let guides=[],soft=false,radius=4,insertAt=null;
+  let guides=[],soft=false,radius=4,insertAt=null,vertical=false,tangents=false;
   let selected,drag,pressed,mouse,points=[],compare=false,frame,cam,toastTimer,epoch=0,checkTimer;
   const say=msg=>{
     const toast=q('.rd-toast');toast.textContent=msg;toast.hidden=false;
@@ -51,7 +51,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   }
   function view(){
     const {target,distance,yaw,pitch}=r.camera;
-    return {target:[...target],distance,yaw,pitch,selected:selected?.id,node,edge,bank,soft,radius,filter,expanded};
+    return {target:[...target],distance,yaw,pitch,selected:selected?.id,node,edge,bank,soft,radius,filter,expanded,vertical,tangents};
   }
   function restore(doc){
     if(!doc)return false;
@@ -68,7 +68,8 @@ export function install({r,canvas,geometry,moved,overview,auto}){
         node=clamp(v.node|0,0,selected.points.length-1);
         edge=clamp(v.edge|0,0,selected.points.length-(selected.type==='pond'?1:2));bank=+(v.bank===1);
       }
-      soft=v.soft===true;radius=[1,2,3,4,5,6,8,10,12].includes(v.radius)?v.radius:4;
+      soft=v.soft===true;vertical=v.vertical===true;radius=[1,2,3,4,5,6,8,10,12].includes(v.radius)?v.radius:4;
+      tangents=!vertical&&v.tangents===true;
       filter=['0','1','-1','water','axis'].includes(v.filter)?v.filter:'all';expanded=!!v.expanded;
       show();
     }
@@ -114,7 +115,9 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function paint(){
     if(!active)return;
     layer.sheet.hidden=compare;
-    if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides,soft?radius:0);
+    const level=selected&&!isWater(selected)&&!locked(selected,node)&&(vertical||drag?.lift)?
+      selected.points[node][1]-(anchor(selected,node)?.[1]??selected.datum):null;
+    if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides,soft?radius:0,level,tangents&&selected&&!isWater(selected));
   }
   function tick(){
     if(!active)return;
@@ -147,7 +150,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       city.roads.filter(s=>filter==='axis'?s.reference:!s.reference&&Math.sign(s.level)===+filter);
     for(const k in names){btn(k).setAttribute('aria-pressed',mode===k&&!compare);btn(k).disabled=compare;}
     btn('fold').setAttribute('aria-expanded',!fold);
-    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius});
+    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius,vertical,tangents});
     if(q('.rd-section')){
       q('.rd-section').ontoggle=e=>{expanded=e.target.open;};
       section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();});
@@ -155,7 +158,9 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     if(btn('leftBank'))[btn('leftBank'),btn('rightBank')].forEach((b,i)=>b.setAttribute('aria-pressed',bank===i));
     hint.textContent=compare?'Исходная сцена · нажмите «До», чтобы вернуться':
       mode!=='select'?'Клик — точка    ·    Enter — готово    ·    Esc — отмена':
-      selected?(soft?'Влияние ± '+radius:'Тяните точку')+'   ·   Двойной клик по линии — вставить   ·   Delete — удалить':
+      selected&&tangents&&!drag?.lift&&!isWater(selected)?'Тяните ромб, чтобы изменить поворот · Авто — сброс касательных':
+      selected?(isWater(selected)?'Тяните точку':vertical||drag?.lift?'По высоте · Esc — отменить':'Shift + точка — высота')+
+        '   ·   Двойной клик — вставить   ·   Delete — удалить':
       'Клик по дороге — выбор    ·    Колесо — масштаб    ·    Shift + мышь — сдвиг карты';
     canvas.style.cursor=mode==='select'?'':'crosshair';
     sync();paint();queueView();
@@ -250,6 +255,9 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       case 'last':choose(log.edits.at(-1));return focus();
       case 'leftBank':case 'rightBank':bank=Number(k==='rightBank');return show();
       case 'soft':soft=!soft;return show();
+      case 'vertical':vertical=!vertical;tangents=false;return show();
+      case 'tangent':tangents=!tangents;vertical=false;return show();
+      case 'autoArms':if(selected?.arcs){aim(selected,node,null);commit();}return;
       case 'erase':
         if(!selected||!removeNode(selected,node))return say('Концы исходной дороги и минимальное число точек защищены.');
         node=Math.min(node,selected.points.length-1);
@@ -274,7 +282,11 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function param(el){
     const key=el.dataset.param;if(!key||!selected||!Number.isFinite(el.valueAsNumber))return;
     const v=clamp(el.valueAsNumber,+el.min,+el.max);
-    if(key==='node')selected.points[node][1]=(anchor(selected,node)?.[1]??selected.datum)+v;
+    if(key==='node'){
+      const start=el.startPoints??=selected.points.map(p=>p.slice());
+      const y=(anchor(selected,node)?.[1]??selected.datum)+v;
+      liftNodes(selected,start,influence(selected,node,soft?radius:0),node,y-start[node][1]);
+    }
     else if(key==='width'||key==='height')selected[key]=v;
     else selected.profile[key]=v;
     for(const field of panel.querySelectorAll('[data-param="'+key+'"]'))if(field!==el)field.value=v;
@@ -346,14 +358,22 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     edge=ix.i;insertAt=ix.t;action('split');
   },true);
   canvas.addEventListener('pointerdown',e=>{
-    if(!active||compare||e.button!==0||e.shiftKey||!e.isPrimary){pressed=null;return;}
-    const pos=xy(e),h=selected&&layer.handle(pos);
+    if(!active||compare||e.button!==0||!e.isPrimary){pressed=null;return;}
+    const pos=xy(e),h=selected&&layer.handle(pos,e.ctrlKey||e.metaKey?5:10,e.shiftKey);
+    if(e.shiftKey&&(!h||isWater(selected))){pressed=null;return;}
     if(!h){pressed={pos,id:e.pointerId,insert:e.ctrlKey||e.metaKey};return;}
     e.stopImmediatePropagation();canvas.setPointerCapture(e.pointerId);
     node=h.i;edge=Math.min(node,selected.points.length-(selected.type==='pond'?1:2));
     insertAt=null;
-    if(!locked(selected,node))drag={id:e.pointerId,start:plane(pos,h.p[1]),y:h.p[1],
-      original:selected.points.map(p=>p.slice()),weights:influence(selected,node,soft?radius:0),changed:false};
+    if(!locked(selected,node)){
+      const lift=!isWater(selected)&&(vertical||e.shiftKey);
+      const up=lift&&geometry.project([h.p[0],h.p[1]+1,h.p[2]]);
+      // Keep height controllable even in plan view, where the vertical axis projects to a dot.
+      drag={id:e.pointerId,start:lift?null:plane(pos,h.p[1]),y:h.p[1],lift,startY:pos[1],
+        grip:h.arm?h:null,arcs:h.arm?structuredClone(selected.arcs):null,
+        pxPerM:up?Math.max(20,Math.abs(up[1]-h.q[1])):20,
+        original:selected.points.map(p=>p.slice()),weights:influence(selected,node,soft?radius:0),changed:false};
+    }
     show();
   },true);
   canvas.addEventListener('pointermove',e=>{
@@ -361,24 +381,48 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     mouse=xy(e);
     if(pressed&&Math.hypot(mouse[0]-pressed.pos[0],mouse[1]-pressed.pos[1])>4)pressed=null;
     if(!drag||drag.id!==e.pointerId){
+      // Suppress the viewer's Shift-hover pan while aiming at a height handle.
+      // A real Shift drag on the background still goes to camera-input.
+      if(selected&&!e.buttons&&e.shiftKey)e.stopImmediatePropagation();
       if(mode!=='select')paint();
-      else canvas.style.cursor=layer.handle(mouse)?'grab':'';
+      else canvas.style.cursor=layer.handle(mouse)?(!isWater(selected)&&(vertical||e.shiftKey)?'ns-resize':'grab'):'';
       return;
     }
     e.stopImmediatePropagation();
-    const dest=plane(mouse,drag.y);
-    if(!dest||!drag.start)return;
-    translateNodes(selected,drag.original,drag.weights,dest[0]-drag.start[0],dest[2]-drag.start[2],city.bounds);
-    drag.changed=true;canvas.style.cursor='grabbing';update();
+    if(drag.lift){
+      const delta=Math.round(100*(drag.startY-mouse[1])/drag.pxPerM)/100;
+      const dy=liftNodes(selected,drag.original,drag.weights,node,delta);
+      const y=selected.points[node][1]-(anchor(selected,node)?.[1]??selected.datum);
+      for(const field of panel.querySelectorAll('[data-param=node]'))field.value=y.toFixed(2);
+      drag.changed=Math.abs(dy)>.0001;canvas.style.cursor='ns-resize';
+    }else{
+      const dest=plane(mouse,drag.y);
+      if(!dest||!drag.start)return;
+      const dx=dest[0]-drag.start[0],dz=dest[2]-drag.start[2];
+      if(drag.grip){
+        const {arm,scale}=drag.grip;
+        selected.arcs=structuredClone(drag.arcs);
+        aim(selected,node,arm,arm.x+dx/scale,arm.z+dz/scale);
+      }else translateNodes(selected,drag.original,drag.weights,dx,dz,city.bounds);
+      drag.changed=true;canvas.style.cursor='grabbing';
+    }
+    drag.previewed=true;update();
   },true);
   canvas.addEventListener('pointerup',e=>{
-    if(drag?.id===e.pointerId){const done=drag.changed;drag=null;canvas.style.cursor='';if(done)commit();return;}
+    if(drag?.id===e.pointerId){
+      const {changed,previewed}=drag;drag=null;canvas.style.cursor='';
+      if(changed)commit();else{show();if(previewed)gpu.request(log.edits);}
+      return;
+    }
     if(pressed?.id===e.pointerId){const insert=pressed.insert;pressed=null;click(xy(e),insert).catch(err=>say(err.message));}
   },true);
   canvas.addEventListener('pointercancel',()=>{pressed=null;if(drag)reload();});
   document.addEventListener('keydown',e=>{
     if(!active||dialog.open||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
-    if(e.key==='Escape'&&drag){selected.points=drag.original;drag=null;paint();gpu.request(log.edits);return;}
+    if(e.key==='Escape'&&drag){
+      selected.points=drag.original;if(drag.grip)selected.arcs=drag.arcs;
+      drag=null;show();gpu.request(log.edits);return;
+    }
     if(!compare&&selected&&!drag&&(e.key==='Delete'||e.key==='Backspace')){
       e.preventDefault();if(!e.repeat)action('erase');return;
     }

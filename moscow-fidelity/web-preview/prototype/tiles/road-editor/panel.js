@@ -4,6 +4,8 @@ import {isWater,ringArea,samples} from './shapes.js';
 
 export const names={select:'Выбор',street:'Дорога',bridge:'Мост / эстакада',tunnel:'Тоннель',river:'Река',pond:'Пруд'};
 const paths={
+  tangent:'M3 19C5 6 19 18 21 5M4 16l16-8M2 14l-2 2 2 2 2-2zM22 6l-2 2 2 2 2-2z',
+  vertical:'M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5',
   cloud:'M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 9 4.5 4.5 0 0 1 18 18H6zm3-6 2 2 4-4',
   erase:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   soft:'M13 3a9 9 0 1 1-2 0M12 7a5 5 0 1 0 .1 0M12 11v2',
@@ -46,7 +48,7 @@ function slider(id,label,unit,min,max,value,step=.05){
     '<input aria-label="'+label+'" data-param="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+fmt(value)+'">'+
     '<input aria-label="'+label+', '+unit+'" data-param="'+id+'" type="number" step="any" min="'+min+'" max="'+max+'" value="'+fmt(value)+'"><small>'+unit+'</small></label>';
 }
-export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits,soft,radius}){
+export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits,soft,radius,vertical,tangents}){
   if(compare)return '<h3>Исходная сцена</h3><p>Правки временно скрыты.</p>'+btn('compare','Показать проект','К проекту');
   if(mode!=='select')return '<h3>'+names[mode]+'</h3><p>'+(mode==='pond'?'Обведите берег пруда. Замкните контур кликом по первой точке.':
     'Отметьте начало, изгибы и конец '+({bridge:'эстакады',tunnel:'тоннеля',street:'дороги',river:'русла'})[mode]+'.')+'</p>'+
@@ -71,10 +73,13 @@ export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded
     '<label>Берег · сегмент '+(edge+1)+'<select data-bank>'+Object.entries(banks).map(([k,v])=>'<option value="'+k+'" '+(s.banks[edge][bank]===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>':'';
   return layer+'<div class="rd-row"><div><h3>'+title+'</h3><small>'+
     (pond?Math.abs(Math.round(ringArea(s.points)))+' м²':Math.round(path.at(-1).l)+' м')+' · точек '+s.points.length+(s.level?' · ур. '+(s.level>0?'+':'')+s.level:'')+
-    '</small></div>'+btn('focus','Приблизить объект')+'</div><hr>'+
+    '</small></div><div class="rd-row">'+(water?'':'<button data-do="tangent" aria-pressed="'+tangents+'" aria-label="Касательные" title="Касательные · настройка поворота">'+icon('tangent')+'</button>')+
+    btn('focus','Приблизить объект')+'</div></div><hr>'+
+    (tangents&&!water&&!fixed?'<div class="rd-row"><span>Касательные</span>'+btn('autoArms','Вернуть автоматические касательные','Авто')+'</div>':'')+
     '<div class="rd-soft"><button data-do="soft" aria-pressed="'+soft+'" title="Плавно перемещать соседние точки" aria-label="Мягкое выделение">'+icon('soft')+'Мягкое выделение</button>'+
     '<select data-radius aria-label="Соседей с каждой стороны" title="Количество точек с каждой стороны">'+
-    [1,2,3,4,5,6,8,10,12].map(n=>'<option value="'+n+'" '+(n===radius?'selected':'')+'>± '+n+'</option>').join('')+'</select></div>'+
+    [1,2,3,4,5,6,8,10,12].map(n=>'<option value="'+n+'" '+(n===radius?'selected':'')+'>± '+n+'</option>').join('')+'</select>'+
+    (water?'':'<button data-do="vertical" aria-label="Только по высоте" aria-pressed="'+vertical+'" title="Только по высоте · Shift при перетаскивании">'+icon('vertical')+'</button>')+'</div>'+
     (pond?'':slider('width',s.estimated?'Ширина ≈':'Ширина','м',min,max,s.width,.1))+
     slider('height',water?'Уровень Δ':'Высота Δ','м',low,high,s.height,.1)+
     (water?'':fixed?'<p>Конец закреплён на стыке дорог.</p>':slider('node','Точка '+(node+1)+' Δ','м',-6,6,s.points[node][1]-(anchor(s,node)?.[1]??s.datum)))+

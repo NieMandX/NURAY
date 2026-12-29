@@ -1,4 +1,4 @@
-import {influence,locked} from './spline.js';
+import {arms,influence,locked} from './spline.js';
 import {samples,side,closest,isWater,inside,clamp,mix} from './shapes.js';
 
 export function findRoad(rows,point,filter,metres){
@@ -33,14 +33,14 @@ export function overlay(canvas,geometry){
   sheet.setAttribute('aria-hidden','true');sheet.className='rd-overlay';
   canvas.after(sheet);
   const project=p=>geometry.project(p);
-  let handles=[],segments=[];
-  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0){
+  let handles=[],segments=[],grips=[];
+  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0,lift=null,tangents=false){
     const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
     if(sheet.width!==Math.round(w*ratio)||sheet.height!==Math.round(h*ratio)){
       sheet.width=Math.round(w*ratio);sheet.height=Math.round(h*ratio);
     }
     ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
-    ctx.lineJoin='round';ctx.lineCap='round';handles=[];segments=[];
+    ctx.lineJoin='round';ctx.lineCap='round';handles=[];segments=[];grips=[];
     const line=(list,color,width,dash=[])=>{
       ctx.beginPath();let prev;
       for(const q of list){
@@ -94,17 +94,41 @@ export function overlay(canvas,geometry){
     }
     handles.forEach(({q},i)=>dot(q,i===node,locked(s,i)));
     const q=handles[node]?.q;
+    if(q&&tangents&&lift===null){
+      const p=handles[node].p;
+      for(const arm of arms(s,node)){
+        const end=project([p[0]+arm.x,p[1],p[2]+arm.z]);if(!end)continue;
+        const scale=Math.max(1,42/(Math.hypot(end[0]-q[0],end[1]-q[1])||42));
+        const xy=[mix(q[0],end[0],scale),mix(q[1],end[1],scale)];
+        grips.push({q:xy,p,i:node,arm,scale});
+        line([q,xy],'#112c46',3.6);line([q,xy],'#8edaff',1.8);
+        ctx.save();ctx.translate(...xy);ctx.rotate(Math.PI/4);ctx.fillStyle='#9cdeff';ctx.strokeStyle='#163952';
+        ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore();
+      }
+    }
     if(q&&!water){
-      const text='№ '+(node+1)+'   ·   '+Number(s.width.toFixed(2)).toLocaleString('ru')+' м';
+      const vertical=lift!==null&&!locked(s,node);
+      if(vertical){
+        const [x,y]=q;
+        line([[x,y-12],[x,y-30]],'#065366',4);line([[x,y+12],[x,y+30]],'#065366',4);
+        for(const sign of [-1,1]){
+          const end=y+30*sign;
+          line([[x,y+12*sign],[x,end]],'#abf4ff',2.2);
+          line([[x-5,end-5*sign],[x,end],[x+5,end-5*sign]],'#abf4ff',2.2);
+        }
+      }
+      const value=vertical?'Δ '+(lift>0?'+':'')+lift.toFixed(2).replace('.',','):Number(s.width.toFixed(2)).toLocaleString('ru');
+      const text='№ '+(node+1)+'   ·   '+value+' м';
       ctx.font='550 12px system-ui, sans-serif';
-      const width=ctx.measureText(text).width+18,left=q[0]-width*.5,top=q[1]-39;
+      const width=ctx.measureText(text).width+18,left=q[0]-width*.5,top=q[1]-(vertical?65:tangents?78:39);
       ctx.fillStyle='#13222bef';ctx.beginPath();ctx.roundRect(left,top,width,24,6);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(text,left+9,top+16);
     }
   }
-  function handle([x,y]){
-    let best=12,pick;
-    handles.forEach(({q,p},i)=>{if(q){const d=Math.hypot(x-q[0],y-q[1]);if(d<best){best=d;pick={i,p};}}});
+  function handle([x,y],size=10,pointsOnly=false){
+    if(!pointsOnly)for(const h of grips)if(Math.hypot(h.q[0]-x,h.q[1]-y)<8)return h;
+    let best=size,pick;
+    handles.forEach(({q,p},i)=>{if(q){const d=Math.hypot(x-q[0],y-q[1]);if(d<best){best=d;pick={i,p,q};}}});
     return pick;
   }
   function segment([x,y]){
