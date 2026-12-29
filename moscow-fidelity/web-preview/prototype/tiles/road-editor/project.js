@@ -1,4 +1,5 @@
 import {readRoadSettings,roadLimits} from './width.js';
+import {linkRamps} from './ramp.js';
 import {anchor} from './spline.js';
 import {distance,isWater,makeEdit,validRing,profile} from './shapes.js';
 
@@ -6,21 +7,24 @@ export const release='moscow-city-20261108-r1';
 export const storageKey='nuray:studio:'+release+':v1';
 export const banks={grass:'Травяной откос',quay:'Набережная',rail:'Набережная с перилами',parapet:'Каменный парапет'};
 export const limits={
-  edit:[...roadLimits.edit,-6,6],street:[...roadLimits.street,-5,5],bridge:[...roadLimits.bridge,3,32],tunnel:[...roadLimits.tunnel,-32,-6],
+  edit:[...roadLimits.edit,-6,6],street:[...roadLimits.street,-5,5],bridge:[...roadLimits.bridge,3,32],ramp:[...roadLimits.ramp,0,32],tunnel:[...roadLimits.tunnel,-32,-6],
   river:[3,180,-6,2],pond:[8,8,-6,2],
 };
 export function within(p,[l,t,r,b]){
   return p[0]>=l&&p[0]<=r&&p[2]>=t&&p[2]<=b;
 }
 export function encode(edits,city){
-  return JSON.stringify({schema:1,release,origin:city.origin,bounds:city.bounds,edits});
+  return JSON.stringify({schema:1,release,origin:city.origin,bounds:city.bounds,edits:edits.map(s=>{
+    if(s.type!=='ramp')return s;
+    const {ends,...stored}=s;return stored;
+  })});
 }
 export function decode(raw,city){
   const doc=JSON.parse(raw);
   if(doc.schema!==1||doc.release!==release||JSON.stringify(doc.origin)!==JSON.stringify(city.origin)||
     JSON.stringify(doc.bounds)!==JSON.stringify(city.bounds)||!Array.isArray(doc.edits))throw Error('Нужен проект Москва-Сити 3 × 3 км, версия 1');
   const ids=new Set();
-  return doc.edits.map(s=>{
+  const rows=doc.edits.map(s=>{
     function check(ok){if(!ok)throw Error('Проверьте параметры и границы объекта');}
     check(Object.hasOwn(limits,s.type)&&typeof s.id==='string'&&!ids.has(s.id));ids.add(s.id);
     const [min,max,low,high]=limits[s.type];
@@ -36,7 +40,7 @@ export function decode(raw,city){
       check(len<12000);
     }
     points(s.points);
-    const level=edit?city.roads.find(r=>r.id===s.id)?.level:s.type==='bridge'?1:s.type==='tunnel'?-1:0;
+    const level=edit?city.roads.find(r=>r.id===s.id)?.level:s.type==='bridge'||s.type==='ramp'?1:s.type==='tunnel'?-1:0;
     const section=s.profile??profile(level);
     const between=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
     check(between(section.left,.25,8)&&between(section.right,.25,8)&&between(section.slope,-6,6)&&between(section.curb,0,.4));
@@ -80,6 +84,15 @@ export function decode(raw,city){
       return {...original,points:s.points,base:s.base,height:s.height,width:s.width,profile:section,...curve};
     }
     check(/^new-[a-zA-Z0-9-]+$/.test(s.id)&&Number.isFinite(s.datum)&&Math.abs(s.datum)<500);
+    if(s.type==='ramp'){
+      check(s.points.length>=3&&s.points.every(p=>Math.abs(p[1])<=12)&&s.datum===0);
+      check(Array.isArray(s.links)&&s.links.length===2);
+      curve.links=s.links.map(l=>{
+        check(l&&typeof l.id==='string'&&between(l.u,0,1)&&[1,-1].includes(l.side)&&[1,-1].includes(l.dir));
+        return {id:l.id,u:l.u,side:l.side,dir:l.dir};
+      });
+      check(curve.links[0].id!==curve.links[1].id);
+    }
     if(isWater(s)){
       check(s.type!=='pond'||validRing(s.points));
       check(Array.isArray(s.banks)&&s.banks.length===s.points.length-(s.type==='pond'?0:1)&&
@@ -88,6 +101,7 @@ export function decode(raw,city){
     return {type:s.type,id:s.id,points:s.points,level,profile:section,...curve,
       height:s.height,width:s.width,datum:s.datum,banks:isWater(s)?s.banks:[]};
   });
+  return linkRamps(rows,city.roads,city.bounds);
 }
 export function history(initial=[]){
   let rows=initial;

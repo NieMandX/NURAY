@@ -1,7 +1,7 @@
 import {dimensions} from './width.js';
 // Metres in the viewer's local X (east), Y (up), Z (south) frame.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-import {mix,lerp,distance,bezier,controls} from './spline.js';
+import {mix,lerp,distance,bezier,controls,spanControls} from './spline.js';
 export {mix,lerp,distance,split} from './spline.js';
 export const isWater=s=>s.type==='river'||s.type==='pond';
 export const sections={
@@ -34,7 +34,7 @@ export function makeEdit(row){
 export function makeNew(type,id,points){
   const water=isWater({type});
   const height=type==='bridge'?8:type==='tunnel'?-8:water?-.6:0;
-  const level=type==='bridge'?1:type==='tunnel'?-1:0;
+  const level=type==='bridge'||type==='ramp'?1:type==='tunnel'?-1:0;
   const width=type==='river'?22:8;
   const edges=type==='pond'?points.length:points.length-1;
   return {type,id,points:points.map(p=>p.slice(0,3)),width,level,height,profile:profile(level),
@@ -84,7 +84,7 @@ export function samples(s){
     while(start<j+1){
       const lo=s.knots?.[i]??i,hi=s.knots?.[i+1]??i+1;
       const end=Math.min(j+1,hi),last=end===stations.length-1;
-      const arc=pond?null:controls(s.points,i,s.arcs?.[i]);
+      const arc=pond?null:spanControls(s,i);
       const span=distance(a,b)*(end-start);
       const n=Math.max(isWater(s)?2:6,Math.ceil(span/(isWater(s)?1.75:1)),!pond&&s.arcs?.[i]?8:0);
       for(let m=0;m<n+Number(last);m++){
@@ -107,6 +107,19 @@ export function samples(s){
     out[i].nx=(a[2]-b[2])/d;out[i].nz=(b[0]-a[0])/d;
   }
   if(!isWater(s))dimensions(s,out);
+  // The ramp's editable ordinates are residuals in metres. Its grade
+  // follows plan arc length, independent of how the user divides the curve.
+  if(s.type==='ramp'){
+    const [a,b]=s.ends,L=out.at(-1).run||1;
+    for(const v of out){
+      const t=v.run/L,u=1-t;
+      v.f=16*t*t*u*u;
+      v.p[1]=mix(a.y,b.y,smooth(t))+L*t*u*(a.grade*u-b.grade*t)+
+        s.height*v.f+v.old[1];
+    }
+    out[0].nx=-a.dz;out[0].nz=a.dx;
+    out.at(-1).nx=-b.dz;out.at(-1).nz=b.dx;
+  }
   return out;
 }
 export const side=(v,k,y=0)=>[v.p[0]+k*v.nx,v.p[1]+y,v.p[2]+k*v.nz];
@@ -172,7 +185,7 @@ export function clearance(s,others){
       if(!hit)continue;
       const l=mix(a.l,b.l,hit[0]);if(l<1||l>a.total-1)continue;
       const dy=Math.abs(mix(a.p[1],b.p[1],hit[0])-mix(v[1],w[1],hit[1]));
-      if(other.level===s.level&&dy<=.65)continue;
+      if(other.level===s.level&&s.type!=='ramp'&&other.type!=='ramp'&&dy<=.65)continue;
       const upper=mix(a.p[1],b.p[1],hit[0])>mix(v[1],w[1],hit[1])?s:other;
       const thickness=upper.level>0&&upper.profile?Math.max(...upper.profile.outline.map(p=>p[1])):1;
       gap=Math.min(gap,dy-thickness);count++;

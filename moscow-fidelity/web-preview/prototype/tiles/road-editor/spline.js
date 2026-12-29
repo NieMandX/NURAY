@@ -15,6 +15,20 @@ export function controls(ps,i,offsets){
   const u=len/(3*(distance(a,b)+len||1)),v=len/(3*(len+distance(c,d)||1));
   return [b,b.map((x,k)=>x+u*(c[k]-a[k])),c.map((x,k)=>x-v*(d[k]-b[k])),c];
 }
+// The deck meets its parent alignment tangentially. Keep the end arms
+// aligned even after splitting, changing an interior handle or moving the host.
+export function spanControls(s,i){
+  const c=controls(s.points,i,s.arcs?.[i]);
+  if(s.type==='ramp'){
+    const end=(k,sign,v)=>{
+      const p=c[k],d=distance(p,c[k+sign]);
+      c[k+sign]=[p[0]+sign*v.dx*d,0,p[2]+sign*v.dz*d];
+    };
+    if(i===0)end(0,1,s.ends[0]);
+    if(i===s.points.length-2)end(3,-1,s.ends[1]);
+  }
+  return c;
+}
 export function bezier([a,b,c,d],t){
   const u=1-t;
   return a.map((x,k)=>u*u*u*x+3*u*t*(u*b[k]+t*c[k])+t*t*t*d[k]);
@@ -25,10 +39,10 @@ export function sourceAt(s,t){
 }
 export const anchor=(s,i)=>s.base?sourceAt(s,knot(s,i)):null;
 export function locked(s,i){
-  return !!s.base&&(i===0||i===s.points.length-1);
+  return (!!s.base||s.type==='ramp')&&(i===0||i===s.points.length-1);
 }
 export function removable(s,i){
-  return i>=0&&i<s.points.length&&!locked(s,i)&&s.points.length>(s.type==='pond'?3:2);
+  return i>=0&&i<s.points.length&&!locked(s,i)&&s.points.length>(s.type==='pond'||s.type==='ramp'?3:2);
 }
 function topology(s){
   if(s.base&&!s.knots)s.knots=s.points.map((_,i)=>i);
@@ -72,7 +86,7 @@ export function split(s,i,t=.5){
     // de Casteljau subdivision, including the neighbours whose automatic
     // tangents would otherwise change when a new point is inserted.
     const arcs=s.arcs??Array(ps.length-1).fill(null);
-    const [a,b,c,d]=controls(ps,i,arcs[i]);
+    const [a,b,c,d]=spanControls(s,i);
     const ab=lerp(a,b,t),bc=lerp(b,c,t),cd=lerp(c,d,t);
     const e=lerp(ab,bc,t),f=lerp(bc,cd,t),p=lerp(e,f,t);
     if(Math.min(distance(a,p),distance(p,d))<.15)return false;
@@ -82,7 +96,7 @@ export function split(s,i,t=.5){
       if(distance(p,ref)>12.01||Math.abs(p[1]-ref[1])>6.01)return false;
       p[3]=ref[3];topology(s);s.knots.splice(i+1,0,u);
     }
-    for(const j of [i-1,i+1])if(j>=0&&j<arcs.length&&!arcs[j])arcs[j]=offsets(controls(ps,j));
+    for(const j of [i-1,i+1])if(j>=0&&j<arcs.length&&!arcs[j])arcs[j]=offsets(spanControls(s,j));
     arcs.splice(i,1,offsets([a,ab,e,p]),offsets([p,f,cd,d]));s.arcs=arcs;
     ps.splice(i+1,0,p);
   }
@@ -123,6 +137,7 @@ export function influence(s,i,radius){
 export function liftNodes(s,start,weights,index,metres){
   if(locked(s,index)||s.type==='river'||s.type==='pond')return 0;
   const limit=(j,delta)=>{
+    if(s.type==='ramp')return Math.max(-12,Math.min(12,start[j][1]+delta))-start[j][1];
     const y=start[j][1],origin=anchor(s,j)?.[1]??s.datum;
     // A new trace may already climb more than six metres above its datum.
     return Math.max(Math.min(y,origin-6),Math.min(Math.max(y,origin+6),y+delta))-y;

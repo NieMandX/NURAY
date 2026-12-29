@@ -1,6 +1,8 @@
+import {rampMerges} from './ramp.js';
+import {inTile,measureGround,pierSites} from './supports.js';
 import {network} from './junction.js';
 import {isWater} from './shapes.js';
-import {generate,generateJoint,applies,deform} from './geometry.js';
+import {generate,generateJoint,generatePiers,applies,deform} from './geometry.js';
 const cache=new Map();
 let bytes=0;
 function retain(key,block){
@@ -20,24 +22,34 @@ function rebuild(edits){
     if(total>220*1048576)throw Error('Слишком большая область правки. Разделите её на варианты.');
     out.push({id,...mesh,water});transfer.push(mesh.vertices,mesh.indices);
   }
+  const ramps=fields.some(f=>f.s.type==='ramp');
+  const merges=ramps?rampMerges(fields,roads):[],sites=ramps?pierSites(fields,roads):[];
   for(const f of fields)if(f.s.type!=='edit'||f.s.lanes?.length)collect('draft/'+f.s.id,generate(f),isWater(f.s));
   joints.forEach((j,i)=>collect('junction/'+i,generateJoint(j)));
-  fields.push(...joints);
+  fields.push(...joints,...merges);
   const pending=new Map();
   for(const c of catalog){
     const touching=fields.filter(f=>applies(f,c));
-    if(!touching.length)continue;
-    const run=block=>collect(c.id,deform(block,touching,c.name));
+    const sample=sites.length?inTile(sites,c):[];
+    if(!touching.length&&!sample.length)continue;
+    const run=block=>{
+      const revised=touching.length?deform(block,touching,c.name):null;
+      if(sample.length)measureGround(sample,revised??block);
+      collect(c.id,revised);
+    };
     if(cache.has(c.id))run(cache.get(c.id));
     else pending.set(c.id,run);
   }
-  job={pending,out,transfer};
+  job={pending,out,transfer,sites,collect};
   if(pending.size)self.postMessage({load:[...pending.keys()]});
   else finish();
 }
 function finish(){
   if(job.error||job.pending.size)self.postMessage({error:job.error||'Загружены не все фрагменты дорог'});
-  else self.postMessage({out:job.out},job.transfer);
+  else{
+    if(job.sites.length)job.collect('ramp/supports',generatePiers(job.sites));
+    self.postMessage({out:job.out},job.transfer);
+  }
   job=null;
 }
 self.onmessage=({data})=>{

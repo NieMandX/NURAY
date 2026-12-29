@@ -1,3 +1,6 @@
+import {rampClearance} from './ramp-clearance.js';
+import {hostRoad,linkRamps,locateRamp,makeRamp} from './ramp.js';
+import {profileChart} from './ramp-panel.js';
 import {clearUnused,laneRange,nodesOf,setWidth} from './width.js';
 import {network,snapStreet} from './junction.js';
 import {aim,anchor,locked,influence,translateNodes,liftNodes,removeNode} from './spline.js';
@@ -24,6 +27,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   const panel=q('.rd-content'),status=q('.rd-footer b'),info=q('.rd-footer small'),hint=q('.rd-hint');
   const layer=overlay(canvas,geometry);layer.sheet.hidden=true;
   let city,log=history(),active=false,fold=false,mode='select',node=0,edge=0,bank=0,filter='all',expanded=false;
+  let plan,lowSpot;
   let localWidth=false,laneOpen=false,jointOpen=false,matches=[];
   let guides=[],soft=false,radius=4,insertAt=null,vertical=false,tangents=false;
   let selected,drag,pressed,mouse,points=[],compare=false,frame,cam,toastTimer,epoch=0,checkTimer;
@@ -121,6 +125,10 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     layer.sheet.hidden=compare;
     const level=selected&&!isWater(selected)&&!locked(selected,node)&&(vertical||drag?.lift)?
       selected.points[node][1]-(anchor(selected,node)?.[1]??selected.datum):null;
+    if(mode==='ramp'&&plan.trial){
+      layer.draw(plan.trial,-1,-1,0,[],null,log.edits,[],0,null,false,[],false,true);
+      return;
+    }
     if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides,soft?radius:0,level,tangents&&selected&&!isWater(selected),jointOpen?matches:[],localWidth);
   }
   function tick(){
@@ -131,7 +139,9 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   }
   function check(){
     const box=q('.rd-check');
-    if(!box||!selected||isWater(selected))return;
+    const current=plan?.trial??selected;
+    if(!box||!current||isWater(current))return;
+    if(current.type==='ramp')q('.rd-chart').innerHTML=profileChart(current);
     const match=q('[data-match]');
     if(match&&jointOpen){
       const {joints,skipped}=network(pending(),city.roads,true);
@@ -147,11 +157,22 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       q('.rd-links').innerHTML=matches.map((j,i)=>'<button data-do="focusJoin" data-index="'+i+'">'+(j.arms.length===3?'Т':'Х')+' · '+(i+1)+' · R '+j.radius+' м</button>').join('');
       paint();
     }
-    const {grade,gap}=clearance(selected,full().filter(row=>!row.reference));
-    const warn=grade>.12||gap<4.5;
+    const inspect=current.type==='ramp'?rampClearance:clearance;
+    const {grade,gap,spot,tight}=inspect(current,full().filter(row=>!row.reference));
+    lowSpot=spot;
+    const endpoints=current.type==='ramp'&&current.ends.some(({length,run},i)=>
+      (current.links[i].dir*(i?-1:1)>0?run:length-run)<5);
+    const warn=grade>.12||gap<4.5||endpoints||tight;
     box.textContent='Макс. уклон '+(grade*100).toFixed(1).replace('.',',')+' %'+
-      (Number.isFinite(gap)?' · просвет ≈ '+gap.toFixed(1).replace('.',',')+' м':'')+
-      (gap<4.5?' · проверьте пересечение':grade>.12?' · крутой участок':'');
+      (Number.isFinite(gap)?(gap<0?' · наложение ≈ ':' · просвет ≈ ')+Math.abs(gap).toFixed(1).replace('.',',')+' м':'')+
+      (gap<4.5?' · проверьте пересечение':'')+(grade>.12?' · крутой участок':'')+
+      (endpoints?' · мало места для примыкания':'')+(tight?' · слишком резкий изгиб':'');
+    if(spot){
+      const find=document.createElement('button');
+      find.dataset.do='gap';find.textContent='Показать место замера';
+      find.title='Оценка по ширине дорожных полотен. Железные дороги и здания не учитываются.';
+      box.append(' ',find);
+    }
     box.dataset.warning=warn;
   }
   function sync(){
@@ -169,7 +190,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       city.roads.filter(s=>filter==='axis'?s.reference:!s.reference&&Math.sign(s.level)===+filter);
     for(const k in names){btn(k).setAttribute('aria-pressed',mode===k&&!compare);btn(k).disabled=compare;}
     btn('fold').setAttribute('aria-expanded',!fold);
-    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius,vertical,tangents,localWidth,laneOpen,jointOpen});
+    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius,vertical,tangents,localWidth,laneOpen,jointOpen,plan});
     for(const details of panel.querySelectorAll('.rd-fold'))details.ontoggle=()=>{
       if(!details.isConnected)return;
       if(details.hasAttribute('data-joints')){
@@ -188,6 +209,8 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     }
     if(btn('leftBank'))[btn('leftBank'),btn('rightBank')].forEach((b,i)=>b.setAttribute('aria-pressed',bank===i));
     hint.textContent=compare?'Исходная сцена · нажмите «До», чтобы вернуться':
+      mode==='ramp'?(plan.trial?'Проверьте стыки · Enter — построить · Esc — отменить':
+        plan.via?'Щёлкните в точке изгиба':plan.hits.length?'Б · Выберите вторую дорогу или добавьте изгиб':'А · Щёлкните по дороге в месте ответвления'):
       mode!=='select'?'Клик — точка    ·    Enter — готово    ·    Esc — отмена':
       selected&&tangents&&!drag?.lift&&!isWater(selected)?'Тяните ромб, чтобы изменить поворот · Авто — сброс касательных':
       selected&&localWidth&&!isWater(selected)&&!vertical&&!drag?.lift&&!locked(selected,node)?
@@ -195,7 +218,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       selected?(isWater(selected)?'Тяните точку':vertical||drag?.lift?'По высоте · Esc — отменить':'Shift + точка — высота')+
         '   ·   Двойной клик — вставить   ·   Delete — удалить':
       'Клик по дороге — выбор    ·    Колесо — масштаб    ·    Shift + мышь — сдвиг карты';
-    canvas.style.cursor=mode==='select'?'':'crosshair';
+    canvas.style.cursor=mode==='select'||plan?.trial?'':'crosshair';
     sync();paint();queueView();
   }
   function save(){
@@ -206,18 +229,27 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function apply(){gpu.request(compare?[]:log.edits);show();save();}
   function update(){
     if(selected?.type==='pond'&&!validRing(selected.points))return;
-    paint();gpu.request(pending());clearTimeout(checkTimer);checkTimer=setTimeout(check,150);
+    try{
+      const data=linkRamps(pending(),city.roads,city.bounds);
+      if(selected?.type==='ramp')Object.assign(selected,data.find(s=>s.id===selected.id));
+      paint();gpu.request(data);
+    }catch(error){display(error.message,true);}
+    clearTimeout(checkTimer);checkTimer=setTimeout(check,150);
   }
   function commit(redraw=true){
     if(!selected)return;
     try{
       const data=decode(encode(pending(),city),city);
-      log.replace(data);gpu.request(log.edits);
+      log.replace(data);
+      if(selected.type==='ramp')selected=structuredClone(data.find(s=>s.id===selected.id));
+      gpu.request(log.edits);
       if(redraw||btn('build'))show();else sync();
       save();
     }catch(error){say(error.message);reload();}
   }
   function clear(){
+    if(plan?.trial)gpu.request(log.edits);
+    plan=null;lowSpot=null;
     matches=[];mode='select';selected=null;insertAt=null;node=edge=bank=0;points=[];drag=pressed=mouse=null;epoch++;
   }
   function reload(id=selected?.id){
@@ -243,8 +275,8 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function focus(){
     const s=selected;if(!s)return;
     const [l,t,b,d]=box(s.points);
-    const pos=s.points[node],z=isWater(s)?s.datum:pos[1];
-    r.camera={yaw:-.32,pitch:1.04,distance:clamp(Math.hypot(b-l,d-t)*1.25,85,310),target:[pos[0],z+s.height,pos[2]]};
+    const pos=s.points[node],y=s.type==='ramp'?nodesOf(samples(s))[node].p[1]:(isWater(s)?s.datum:pos[1])+s.height;
+    r.camera={yaw:-.32,pitch:1.04,distance:clamp(Math.hypot(b-l,d-t)*1.25,85,310),target:[pos[0],y,pos[2]]};
     moved();
   }
   function underDeck(){
@@ -263,7 +295,48 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     choose(log.edits.find(e=>e.id===best.id)??best,best.points.findIndex(p=>distance(p,target)<16));
     focus();
   }
+  function tryRamp(hits,reverse=plan.reverse){
+    const trial=makeRamp(plan.id,hits,points.slice(1),full(),city.bounds,reverse);
+    if(plan.trial){
+      trial.width=plan.trial.width;trial.height=plan.trial.height;
+    }
+    const next=linkRamps([trial],full(),city.bounds)[0];
+    Object.assign(plan,{trial:next,reverse,hits,via:false});
+    gpu.request([...log.edits,next]);
+    show();clearTimeout(checkTimer);check();
+  }
+  function rampClick(p){
+    if(plan.via){
+      if(distance(p,points.at(-1))<3)return say('Отступите от предыдущей точки хотя бы на 3 м.');
+      points.push(p);plan.via=false;return show();
+    }
+    const roads=full().filter(hostRoad);
+    const target=findRoad(roads,p,'all',Math.min(.5,r.camera.distance/canvas.clientHeight));
+    if(!target)return say('Щёлкните по видимому полотну дороги или эстакады.');
+    const hit=locateRamp(target.row,p);
+    if(!plan.hits.length){
+      plan.hits=[hit];points=[hit.p];return show();
+    }
+    tryRamp([...plan.hits,hit]);
+  }
+  function changeRampEnd(second){
+    if(plan.trial)gpu.request(log.edits);
+    plan.trial=null;plan.via=false;plan.reverse=[false,false];
+    plan.hits=second?plan.hits.slice(0,1):[];
+    if(!second)points=[];
+    epoch++;show();
+  }
   function finish(){
+    if(mode==='ramp'){
+      if(!plan.trial)return say('Сначала выберите обе дороги.');
+      try{
+        const data=decode(encode([...log.edits,plan.trial],city),city);
+        plan=null;log.replace(data);localWidth=tangents=vertical=false;
+        const item=data.at(-1);
+        choose(item,Math.floor(item.points.length/2));apply();
+      }catch(error){say(error.message);}
+      return;
+    }
     if(mode==='select'||points.length<(mode==='pond'?3:2))return;
     if(mode==='pond'&&!validRing(points))return say('Контур должен быть замкнутым, без пересечений.');
     const street=mode==='street';
@@ -280,7 +353,10 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     filter='all';commit();
   }
   function setMode(k){
-    clear();mode=k;fold=false;if(k!=='select')filter='all';show();
+    clear();mode=k;fold=false;
+    if(k==='ramp')plan={id:'new-'+crypto.randomUUID(),hits:[],reverse:[false,false]};
+    if(k!=='select')filter='all';
+    show();
   }
   function action(k,target){
     if(dialog.open)return cloudAction(k);
@@ -288,10 +364,21 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     switch(k){
       case 'close':return close();
       case 'cloud':saveView();cloudInfo();dialog.showModal();return;
+      case 'gap':
+        if(lowSpot){r.camera={...r.camera,target:lowSpot.slice(0,3),distance:53,pitch:.6};moved();}
+        return;
       case 'home':r.camera=structuredClone(overview);moved();return;
       case 'fold':fold=!fold;btn('fold').setAttribute('aria-expanded',!fold);return;
       case 'cancel':return setMode('select');
       case 'finish':return finish();
+      case 'way':plan.via=!plan.via;return show();
+      case 'again':return changeRampEnd(+target.dataset.index===1);
+      case 'reverse':{
+        const reverse=plan.reverse.slice(),i=+target.dataset.index;
+        reverse[i]=!reverse[i];
+        try{tryRamp(plan.hits,reverse);}catch(error){say(error.message);}
+        return;
+      }
       case 'focus':return focus();
       case 'under':return underDeck();
       case 'sample':return sample();
@@ -332,11 +419,21 @@ export function install({r,canvas,geometry,moved,overview,auto}){
         node=edge+1;insertAt=null;return commit();
       case 'build':return commit();
       case 'remove':
-        log.replace(log.edits.filter(e=>e.id!==selected.id));clear();return apply();
+        try{
+          const data=linkRamps(log.edits.filter(e=>e.id!==selected.id),city.roads,city.bounds);
+          log.replace(data);clear();return apply();
+        }catch(error){return say(error.message);}
       case 'compare':compare=!compare;gpu.request(compare?[]:log.edits);return show();
       case 'undo':case 'redo':
         if(compare)return;
-        if(mode!=='select'){if(k==='undo'){points.pop();show();}return;}
+        if(mode!=='select'){
+          if(k==='undo'){
+            if(plan?.trial)return changeRampEnd(true);
+            if(plan&&points.length<=1)return changeRampEnd(false);
+            points.pop();show();
+          }
+          return;
+        }
         log[k]();return reload();
       case 'save':return download(encode(log.edits,city));
       case 'load':return q('input[type=file]').click();
@@ -344,7 +441,18 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   }
   ui.onclick=e=>{const target=e.target.closest('button[data-do]');if(target)action(target.dataset.do,target);};
   function param(el){
-    const key=el.dataset.param;if(!key||!selected||!Number.isFinite(el.valueAsNumber))return;
+    const key=el.dataset.param;if(!key||!Number.isFinite(el.valueAsNumber))return;
+    if(plan?.trial){
+      try{
+        const next={...plan.trial,[key]:clamp(el.valueAsNumber,+el.min,+el.max)};
+        plan.trial=linkRamps([next],full(),city.bounds)[0];
+        for(const field of panel.querySelectorAll('[data-param="'+key+'"]'))if(field!==el)field.value=next[key];
+        gpu.request([...log.edits,plan.trial]);paint();
+        clearTimeout(checkTimer);checkTimer=setTimeout(check,80);
+      }catch(error){say(error.message);el.value=plan.trial[key];}
+      return;
+    }
+    if(!selected)return;
     const v=clamp(el.valueAsNumber,+el.min,+el.max);
     if(key==='node'){
       const start=el.startPoints??=selected.points.map(p=>p.slice());
@@ -401,10 +509,12 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       const start=geometry.project(points[0]);
       if(start&&Math.hypot(q0[0]-start[0],q0[1]-start[1])<12)return finish();
     }
+    if(plan?.trial)return;
     const token=epoch;
     const p=(await geometry.pick(...q0))?.point;
     if(token!==epoch||!active||compare)return;
     if(!p||!within(p,city.bounds))return say('Выберите поверхность в границах 3 × 3 км.');
+    if(mode==='ramp'){epoch++;return rampClick(p);}
     if(mode!=='select'){
       if(points.length&&distance(points.at(-1),p)<.5)return;
       points.push(p);return show();
@@ -458,7 +568,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       // Suppress the viewer's Shift-hover pan while aiming at a height handle.
       // A real Shift drag on the background still goes to camera-input.
       if(selected&&!e.buttons&&e.shiftKey)e.stopImmediatePropagation();
-      if(mode!=='select')paint();
+      if(mode!=='select'&&!plan?.trial)paint();
       else canvas.style.cursor=layer.handle(mouse)?(!isWater(selected)&&(vertical||e.shiftKey)?'ns-resize':'grab'):'';
       return;
     }

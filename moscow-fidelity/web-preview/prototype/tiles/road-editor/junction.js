@@ -9,7 +9,7 @@ const blend=(a,b,t)=>{
   const d=Math.hypot(v.nx,v.nz)||1;v.nx/=d;v.nz/=d;
   return v;
 };
-function at(path,run){
+export function at(path,run){
   const i=path.findIndex(v=>v.run>=run);
   if(i<0)return path.at(-1);
   if(!i)return path[0];

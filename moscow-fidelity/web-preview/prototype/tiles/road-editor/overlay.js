@@ -36,7 +36,7 @@ export function overlay(canvas,geometry){
   canvas.after(sheet);
   const project=p=>geometry.project(p);
   let handles=[],segments=[],grips=[];
-  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0,lift=null,tangents=false,joints=[],localWidth=false){
+  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0,lift=null,tangents=false,joints=[],localWidth=false,trial=false){
     const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
     if(sheet.width!==Math.round(w*ratio)||sheet.height!==Math.round(h*ratio)){
       sheet.width=Math.round(w*ratio);sheet.height=Math.round(h*ratio);
@@ -83,6 +83,24 @@ export function overlay(canvas,geometry){
     }
     for(const j of joints)line([...j.ring,j.ring[0]].map(project),'#ffc474',2.2);
     line(ps,'#0c3f46db',5);line(ps,'#69ecd1',2.5);
+    if(s.type==='ramp'){
+      for(const [i,v] of [ps[0],ps.at(-1)].entries()){
+        if(!v)continue;
+        const x=v[0],y=v[1]-22;
+        ctx.fillStyle=i?'#ffd183':'#91ecd3';
+        ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#13222b';ctx.font='650 12px system-ui, sans-serif';
+        ctx.fillText('АБ'[i],x-4,y+4);
+      }
+      for(const ratio of [.16,.5,.84]){
+        const i=clamp(Math.round(ratio*ps.length),1,ps.length-1);
+        const a=ps[i-1],b=ps[i];if(!a||!b)continue;
+        ctx.save();ctx.translate(...b);ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+        line([[-7,-5],[0,0],[-7,5]],'#153e48',5);
+        line([[-7,-5],[0,0],[-7,5]],'#abffe1',2.4);ctx.restore();
+      }
+      if(trial)return;
+    }
     line(ps.filter((q,i)=>path[i].i===edge||path[i-1]?.i===edge),'#ffcd72',3);
     for(let i=0;i<ps.length-1;i++)if(ps[i]&&ps[i+1]){
       const a=path[i],b=path[i+1];

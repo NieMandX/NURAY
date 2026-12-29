@@ -2,6 +2,8 @@ import {clamp,depthAt,distance,intersects,isWater,lerp,mix,ringArea,side,smooth}
 
 const ground=new Set(['land','roadbed_flat','pedestrian_path','green_curb_side','green_curb_top','curb_back','curb_bottom','curb_front','curb_top']);
 function relevant(s,name){
+  if(s.type==='ramp')return false;
+  if(s.type==='merge')return name==='paint'||(s.level? /^(parapet_|overpass_(shoulder|riser))/.test(name):ground.has(name)&&name!=='roadbed_flat');
   if(name==='paint')return true;
   if(s.type!=='edit'||!s.level)return ground.has(name);
   if(s.level>0)return /^(roadbed_overpass|overpass_|parapet_)/.test(name);
@@ -59,6 +61,13 @@ function column(out,p,r,h,m){
     out.quad(q(i,0),q(i+1,0),q(i+1,-h),q(i,-h),m,true);
   }
 }
+export function generatePiers(sites){
+  const out=mesh();
+  for(const {x,z,top,bottom} of sites){
+    if(Number.isFinite(bottom)&&top-bottom>.85)column(out,[x,top,z],.68,top-bottom+.25,10);
+  }
+  return out.finish();
+}
 function bank(out,a,b,sign,k,style){
   const x=k*sign;
   if(style==='grass')return;
@@ -102,9 +111,34 @@ function laneStripe(out,a,b,sign,deck){
   const edge=(v,d)=>side(v,sign*(v.core/2+d),deck(v,v.core/2)+.028);
   out.quad(edge(a,-.07),edge(b,-.07),edge(b,.07),edge(a,.07),3);
 }
-export function generate({s,path,cuts=[]}){
+function mouthMesh(out,s,{strip,outer,wedge}){
+  for(let i=1;i<wedge.length;i++){
+    const a=wedge[i-1],b=wedge[i];
+    out.quad(a.a,a.b,b.b,b.a,0,true);
+  }
+  const pr=s.profile,depth=depthAt(s,outer);
+  for(let i=1;i<strip.length;i++){
+    const a=strip[i-1],b=strip[i];
+    const raise=([x,y,z],h)=>[x,y+h,z];
+    const kerb=v=>raise(v.edge,pr.curb),top=v=>raise(v.walk,pr.curb);
+    const low=v=>raise(v.walk,-depth),base=v=>raise(v.inner,-depth);
+    const cap=(v,d=0)=>raise(lerp(v.walk,v.edge,d),pr.curb+.6);
+    out.quad(a.inner,b.inner,b.edge,a.edge,0);
+    out.quad(a.edge,b.edge,kerb(b),kerb(a),9,true);
+    out.quad(kerb(a),kerb(b),top(b),top(a),10);
+    out.quad(top(a),top(b),low(b),low(a),9,true);
+    out.quad(low(a),low(b),base(b),base(a),10,true);
+    out.quad(top(a),top(b),cap(b),cap(a),10,true);
+    out.quad(cap(a),cap(b),cap(b,.23),cap(a,.23),10);
+    const stripe=(v,d)=>raise(lerp(v.inner,v.edge,d/s.width),.025);
+    if(a.t>.35&&i%7<4)out.quad(stripe(a,.21),stripe(b,.21),stripe(b,.35),stripe(a,.35),3);
+  }
+}
+export function generate({s,path,cuts=[],openings=[],mouths=[]}){
+
   const out=mesh(),k=s.width*.5;
   if(s.type==='pond')pondTop(out,s.points,s.datum+s.height);
+  for(const mouth of mouths)mouthMesh(out,s,mouth);
   let pier=0;
   for(let i=1;i<path.length;i++){
     let a=path[i-1],b=path[i];
@@ -120,10 +154,10 @@ export function generate({s,path,cuts=[]}){
       continue;
     }
     if(cuts.some(([lo,hi])=>a.run>=lo-1e-6&&b.run<=hi+1e-6))continue;
-    const deck=s.type==='bridge',tunnel=s.type==='tunnel',pr=s.profile;
-    const cross=(v,x)=>-Math.abs(x)*pr.slope/100*(s.base?v.f:1);
+    const ramp=s.type==='ramp',deck=s.type==='bridge'||ramp,tunnel=s.type==='tunnel',pr=s.profile;
+    const cross=(v,x)=>-Math.abs(x)*pr.slope/100*(s.base?v.f:ramp?smooth(Math.min(v.run,path.at(-1).run-v.run)/8):1);
     const roof=tunnel?Math.max(...pr.outline.map(p=>p[1])):0;
-    if(!s.base&&Math.floor((a.run+b.run)/7)%2===0)sweep(out,a,b,-.07,.07,.022,3);
+    if(!s.base&&(!ramp||s.width>=6)&&Math.floor((a.run+b.run)/7)%2===0)sweep(out,a,b,-.07,.07,.022,3);
     for(const sign of [-1,1]){
       if(s.lanes)laneStripe(out,a,b,sign,cross);
       if(s.base)continue;
@@ -134,6 +168,14 @@ export function generate({s,path,cuts=[]}){
         return side(v,sign*(half+offset),cross(v,half)+h);
       };
       out.quad(a.p,b.p,rim(b),rim(a),0);
+      const run=(a.run+b.run)/2;
+      const open=openings.some(o=>sign===o.side&&run>=o.lo&&run<=o.hi)||
+        mouths.some(o=>sign!==o.outer&&(o.index?path.at(-1).run-run:run)<o.distanceOut);
+      if(open){
+        const width=sign<0?pr.left:pr.right;
+        out.quad(rim(a),rim(b),rim(b,width),rim(a,width),0);
+        continue;
+      }
       const paint=(v,d)=>rim(v,d,.021-d*pr.slope/100);
       out.quad(paint(a,-.28),paint(b,-.28),paint(b,-.14),paint(a,-.14),3);
       if(tunnel){
@@ -158,7 +200,7 @@ export function generate({s,path,cuts=[]}){
         const c=pr.outline[j-1],d=pr.outline[j];
         out.quad(xy(a,c),xy(b,c),xy(b,d),xy(a,d),deck?10:6,true);
       }
-      if(deck&&a.l-pier>26&&a.p[1]-a.old[1]>depthAt(s,0)+1){
+      if(deck&&!ramp&&a.l-pier>26&&a.p[1]-a.old[1]>depthAt(s,0)+1){
         column(out,side(a,0,-depthAt(s,0)+.05),.78,a.p[1]-a.old[1]+.5,10);pier=a.l;
       }
     }
@@ -182,9 +224,12 @@ function displace(v,fields,name){
   const [x,y,z]=v;
   let px=x,py=y,pz=z,material=null;
   for(const field of fields){
-    const s=field.s,h=s.type==='junction'?field.nearest(px,pz):field.nearest(x,z);
+    const s=field.s,h=s.type==='junction'||s.type==='merge'?field.nearest(px,pz):field.nearest(x,z);
     if(!h)continue;
-    if(s.type==='junction'){
+    if(s.type==='merge'){
+      const gate=1-smooth((Math.abs(py-h.y)-1.22)/.48);
+      py=mix(py,Math.min(py,h.y-.10),gate*h.weight);
+    }else if(s.type==='junction'){
       // Lay the original curb, paint and terrain under the shared platform.
       // Keep other elevations and the existing approach beyond the seam.
       const gate=1-smooth((Math.abs(y-h.y)-.8)/.8);
@@ -243,7 +288,7 @@ export function deform(block,fields,name){
   };
   const transform=p=>p.shifted??=displace(p,fields,name);
   const midpoint=(a,b)=>[...lerp(a.slice(0,6),b,.5),a[6]];
-  const regions=fields.map(f=>({box:f.bounds,step:f.s.type==='junction' ? .6 : f.s.type==='tunnel'?1.1:isWater(f.s)?1.8:
+  const regions=fields.map(f=>({box:f.bounds,step:f.s.type==='merge'?.55:f.s.type==='junction' ? .6 : f.s.type==='tunnel'?1.1:isWater(f.s)?1.8:
     name==='overpass_bottom'&&f.s.profile.outline.some(p=>p[1]!==1)?.8:3}));
   let changed=false;
   function split(a,b,c,m,depth){

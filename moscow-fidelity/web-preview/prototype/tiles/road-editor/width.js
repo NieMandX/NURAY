@@ -1,6 +1,6 @@
 // Offsets are measured from the alignment. Negative is left in the viewer's X/Z frame.
 const ease=t=>t*t*(3-2*t);
-export const roadLimits={edit:[2,40],street:[3,42],bridge:[4,42],tunnel:[4,32]};
+export const roadLimits={edit:[2,40],street:[3,42],bridge:[4,42],ramp:[3,14],tunnel:[4,32]};
 export const nodesOf=path=>path.filter(v=>v.t===0||v.t===1);
 export const laneAt=(s,node,sign)=>s.lanes?.find(l=>l.side===sign&&node>=l.start&&node<=l.end);
 export function laneRange(s,node,sign){
@@ -88,7 +88,7 @@ export function readRoadSettings(s,check){
   const valid=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
   if(s.widths!==undefined){
     check(Array.isArray(s.widths)&&s.widths.length===n);
-    s.widths.forEach((w,i)=>check(w===null||w==='auto'||(valid(w,min,max)&&(s.type!=='edit'||i>0&&i<n-1))));
+    s.widths.forEach((w,i)=>check(w===null||w==='auto'||(valid(w,min,max)&&(!['ramp','edit'].includes(s.type)||i>0&&i<n-1))));
     extra.widths=s.widths;
   }
   if(s.lanes!==undefined){

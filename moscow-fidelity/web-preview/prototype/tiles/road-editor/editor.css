@@ -100,3 +100,19 @@
   .rd-fold,.rd-ui .rd-fold+.rd-section{margin-top:5px;padding-top:5px}
   .rd-check:not(:empty){margin:6px 0}
 }
+.rd-ui [data-do=gap]{display:block;min-height:22px;border:none;padding:0;background:transparent;color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+.rd-step{display:flex;align-items:center;gap:10px;margin:12px 0}
+.rd-step b{display:grid;place-items:center;height:25px;width:25px;color:var(--mint);background:#294944;border-radius:50%;font-weight:550}
+.rd-step+.rd-step b,.rd-chart .rd-row span:last-child{color:#ffd183}
+.rd-step+.rd-step b{background:#494136}
+.rd-step div{display:grid;gap:1px;margin-right:auto}
+.rd-step[data-current=false] strong{color:var(--soft)}
+.rd-draft,.rd-build{margin:12px 0}
+.rd-draft small,.rd-chart .rd-row span:first-child{color:var(--mint)}
+.rd-chart{background:#111b23;border:1px solid #ffffff0f;border-radius:8px;padding:8px 9px;margin:8px 0;font-size:11.5px}
+.rd-chart svg{display:block;width:100%;margin:3px 0 5px}
+.rd-chart strong{font-weight:550}
+.rd-chart .rd-row{gap:2px}
+.rd-chart>small{display:block;margin-top:3px}
+.rd-build .rd-primary{flex:1}
+@media(max-width:410px){.rd-bar button{min-width:28px;padding-inline:4px}.rd-bar i{margin:0 2px}}

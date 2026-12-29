@@ -386,3 +386,128 @@ test('widths, lanes, junctions and view survive automatic cloud resume on anothe
   one.save(data);await one.flush();await two.start();
   assert.deepEqual(await two.connect({id:'m'}),data);
 });
+
+import {linkRamps,locateRamp,makeRamp,rampMerges} from '../prototype/tiles/road-editor/ramp.js';
+import {rampClearance} from '../prototype/tiles/road-editor/ramp-clearance.js';
+import {inTile,pierSites,measureGround} from '../prototype/tiles/road-editor/supports.js';
+import {generatePiers} from '../prototype/tiles/road-editor/geometry.js';
+
+function rampCase(){
+  const host={id:'viaduct',level:2,width:10,points:[[-95,9,65,10],[0,9,65,10],[95,9,65,10]]};
+  const roads=[{...row,points:[[-95,0,0,8],[0,0,0,8],[95,0,0,8]]},host];
+  const hits=[locateRamp(roads[0],[-65,0,1]),locateRamp(host,[65,9,64])];
+  return {roads,hits,site:{...city,roads},s:makeRamp('new-ramp',hits,[],roads,city.bounds)};
+}
+test('ramp departs along the tangent, rises to the selected deck and retains fixed approaches through shape edits',()=>{
+  const {s}=rampCase();
+  const path=samples(s);
+  assert.equal(s.points.length,5);
+  assert.equal(path[0].p[1],0);assert.equal(path.at(-1).p[1],9);
+  assert.ok(path.every((v,i)=>!i||path[i-1].p[1]<=v.p[1]));
+  for(const v of [path[0],path.at(-1)]){
+    assert.ok(Math.abs(v.nx)<1e-8);assert.ok(v.nz>.99999);
+  }
+  assert.ok(Math.abs(path[1].p[1]-path[0].p[1])<.003);
+  const mid=nodesOf(path)[2];
+  assert.ok(Math.abs(mid.p[1]-4.5)<.001);
+  s.height=6;
+  assert.ok(Math.abs(nodesOf(samples(s))[2].p[1]-10.5)<.001);
+  const before=structuredClone(s.points),weights=influence(s,2,4);
+  liftNodes(s,before,weights,2,1.5);
+  assert.ok(Math.abs(nodesOf(samples(s))[2].p[1]-12)<.001);
+  assert.deepEqual(s.points[0],before[0]);assert.deepEqual(s.points.at(-1),before.at(-1));
+  assert.equal(removeNode(s,0),false);
+  assert.ok(split(s,0,.4));assert.equal(samples(s).at(-1).p[1],9);
+});
+test('both joins follow the live host and its added lane, without mutating undo snapshots',()=>{
+  const {site,s,roads}=rampCase();
+  const h=makeEdit(roads[1]);
+  h.height=2;h.width=14;
+  h.lanes=[{start:0,end:2,width:3.5,taper:8,side:-1}];
+  const poses=history([s]);poses.replace(linkRamps([s,h],roads,site.bounds));
+  const next=poses.edits[0];
+  assert.equal(next.ends[1].y,11);
+  assert.ok(Math.abs(next.ends[1].z-(s.ends[1].z-5.5))<1e-5);
+  const raw=encode(poses.edits,site);
+  assert.ok(!raw.includes('"ends":'));
+  assert.deepEqual(decode(raw,site),poses.edits);
+  poses.undo();assert.equal(poses.edits[0].ends[1].y,9);
+  poses.redo();assert.equal(poses.edits[0].ends[1].y,11);
+  const street=makeNew('street','new-side',[[-95,0,0],[95,0,0]]);
+  const link={...s,links:[{...s.links[0],id:street.id},s.links[1]]};
+  assert.ok(linkRamps([link,street],roads,site.bounds));
+  assert.throws(()=>linkRamps([link],roads,site.bounds));
+});
+test('do not treat overpasses as street intersections, merge only the connected curb and elevation',()=>{
+  const {s,roads}=rampCase();
+  const {fields,joints}=network([s],roads);
+  assert.equal(joints.length,0);
+  const merges=rampMerges(fields,roads);
+  assert.equal(merges.length,2);
+  const upper=merges[1],testSurface=y=>triangle([[70,y,60],[70,y,59.7],[70.3,y,60]]);
+  assert.ok(deform(testSurface(9.8),[upper],'parapet_top'));
+  assert.equal(deform(testSurface(0),[upper],'paint'),null);
+  assert.equal(deform(triangle([[70,9.8,70],[71,9.8,70],[70,9.8,71]]),[upper],'parapet_top'),null);
+  const [f]=fields;
+  assert.equal(f.mouths.length,2);
+  assert.ok(f.mouths.every(m=>m.strip.length>15));
+  assert.ok(xyz(generate(f)).every(p=>p.every(Number.isFinite)));
+  assert.equal(applies(f,{name:'land',bounds:{min:[-100,-100,-100],max:[100,100,100]}}),false);
+});
+test('check across the width of ramps, including decks near a rim that never cross the axis',()=>{
+  const {s,roads}=rampCase(),p=nodesOf(samples(s))[2].p;
+  const near=makeNew('street','new-near',[[p[0],p[1]-3,p[2]+.8],[p[0],p[1]-3,p[2]+15]]);
+  assert.equal(clearance(s,[near]).gap,Infinity);
+  const c=rampClearance(s,[...roads,near]);
+  assert.ok(c.spot&&c.gap<2.5&&c.gap>1.3);
+  assert.equal(rampClearance(s,roads).gap,Infinity);
+  const twin={...roads[0],id:'reverse',points:roads[0].points.slice().reverse()};
+  assert.equal(rampClearance(s,[...roads,twin]).gap,Infinity);
+  const crossing=makeNew('street','new-crossing',[[-62,0,-12],[-62,0,20]]);
+  assert.ok(rampClearance(s,[...roads,crossing]).gap<0);
+});
+test('a ramp between surface streets arches automatically and supports terminate on actual ground, clear of the crossing',()=>{
+  const {roads,hits}=rampCase();
+  const ground={...roads[1],level:0,points:roads[1].points.map(([x,,z,w])=>[x,0,z,w])};
+  const cross=makeNew('street','new-cross',[[0,0,-80],[0,0,90]]);
+  const s=makeRamp('new-rise',[hits[0],locateRamp(ground,[65,0,65])],[],[roads[0],ground]);
+  assert.equal(s.height,7);
+  const {fields}=network([s,cross],[roads[0],ground]);
+  const sites=pierSites(fields,[roads[0],ground]);
+  assert.ok(sites.length>0&&sites.every(v=>Math.abs(v.x)>6.49));
+  assert.equal(generatePiers(sites).indices.byteLength,0);
+  const b={min:[-120,-10,-120],max:[120,10,120]};
+  assert.deepEqual(inTile(sites,{name:'land',bounds:b}),sites);
+  assert.deepEqual(inTile(sites,{name:'building',bounds:b}),[]);
+  measureGround(sites,triangle([[-200,-2,-100],[200,-2,-100],[0,-2,200]]));
+  assert.ok(sites.every(v=>Math.abs(v.bottom+2)<1e-6));
+  assert.ok(Math.abs(generatePiers(sites).bounds.min[1]+2.25)<1e-6);
+});
+test('invalid host identities, unsupported layers and untrusted link offsets are rejected',()=>{
+  const {s,site,hits,roads}=rampCase();
+  assert.throws(()=>locateRamp({...roads[0],level:-1},[0,0,0]));
+  assert.throws(()=>locateRamp({...roads[0],reference:true},[0,0,0]));
+  assert.throws(()=>makeRamp('new-self',[hits[0],hits[0]],[],roads));
+  for(const patch of [{side:0},{dir:42},{u:-1},{u:1.5},{id:s.id},{id:'missing'}]){
+    const next=structuredClone(s);Object.assign(next.links[0],patch);
+    assert.throws(()=>decode(encode([next],site),site));
+  }
+});
+test('ramp and vertical adjustments survive cloud sync across two browser profiles',async()=>{
+  let project=null,revision=null;
+  const send=async(_,rev,p)=>{
+    if(!p)return {revision,project};
+    assert.equal(rev,revision);project=p;revision=String(+revision+1);
+    return {revision};
+  };
+  const host=makeNew('bridge','new-upper',[[-94,0,65],[94,0,65]]);
+  const s=makeRamp('new-turn',[locateRamp(row,[-40,0,0]),locateRamp(host,[10,8,65])],[[0,40,25]],[row,host]);
+  s.height=3;s.points[1][1]=2;
+  const key={id:'mock'},one=fakeEditor(send).open(),two=fakeEditor(send).open();
+  await one.start();one.save({...JSON.parse(encode([host,s],city)),view:{selected:s.id}});await one.connect(key);
+  await two.start();
+  const doc=await two.connect(key);
+  assert.equal(doc.view.selected,s.id);
+  assert.deepEqual(doc.edits[1],s);
+  assert.equal(samples(doc.edits[1]).at(-1).p[1],8);
+});
