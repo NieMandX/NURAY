@@ -1,3 +1,5 @@
+import {clearUnused,laneRange,nodesOf,setWidth} from './width.js';
+import {network,snapStreet} from './junction.js';
 import {aim,anchor,locked,influence,translateNodes,liftNodes,removeNode} from './spline.js';
 import {clamp,clearance,distance,isWater,makeEdit,makeNew,samples,split,validRing,box} from './shapes.js';
 import {history,decode,encode,within} from './project.js';
@@ -5,7 +7,7 @@ import {projectSync,parseKey} from './sync.js';
 import {preview} from './preview.js';
 import {overlay,findRoad} from './overlay.js';
 import {section} from './section.js';
-import {names,icon,shell,inspector} from './panel.js';
+import {names,icon,shell,inspector,laneCaption} from './panel.js';
 
 export function install({r,canvas,geometry,moved,overview,auto}){
   const $=id=>document.getElementById(id);
@@ -22,6 +24,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   const panel=q('.rd-content'),status=q('.rd-footer b'),info=q('.rd-footer small'),hint=q('.rd-hint');
   const layer=overlay(canvas,geometry);layer.sheet.hidden=true;
   let city,log=history(),active=false,fold=false,mode='select',node=0,edge=0,bank=0,filter='all',expanded=false;
+  let localWidth=false,laneOpen=false,jointOpen=false,matches=[];
   let guides=[],soft=false,radius=4,insertAt=null,vertical=false,tangents=false;
   let selected,drag,pressed,mouse,points=[],compare=false,frame,cam,toastTimer,epoch=0,checkTimer;
   const say=msg=>{
@@ -29,7 +32,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,4200);
   };
   const display=(text,error=false)=>{status.textContent=text;status.dataset.error=error;if(error)say(text);};
-  const gpu=preview(r,display);
+  const gpu=preview(r,display,()=>city.roads);
   const dialog=q('.rd-cloud'),keyInput=q('.rd-cloud input[type=password]');
   let cloud,cloudStatus,viewTimer,lastView,initial;
   function cloudInfo(s=cloudStatus){
@@ -51,7 +54,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   }
   function view(){
     const {target,distance,yaw,pitch}=r.camera;
-    return {target:[...target],distance,yaw,pitch,selected:selected?.id,node,edge,bank,soft,radius,filter,expanded,vertical,tangents};
+    return {target:[...target],distance,yaw,pitch,selected:selected?.id,node,edge,bank,soft,radius,filter,expanded,vertical,tangents,localWidth,laneOpen,jointOpen};
   }
   function restore(doc){
     if(!doc)return false;
@@ -69,6 +72,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
         edge=clamp(v.edge|0,0,selected.points.length-(selected.type==='pond'?1:2));bank=+(v.bank===1);
       }
       soft=v.soft===true;vertical=v.vertical===true;radius=[1,2,3,4,5,6,8,10,12].includes(v.radius)?v.radius:4;
+      localWidth=!!v.localWidth;laneOpen=!!v.laneOpen;jointOpen=!!v.jointOpen;
       tangents=!vertical&&v.tangents===true;
       filter=['0','1','-1','water','axis'].includes(v.filter)?v.filter:'all';expanded=!!v.expanded;
       show();
@@ -117,7 +121,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     layer.sheet.hidden=compare;
     const level=selected&&!isWater(selected)&&!locked(selected,node)&&(vertical||drag?.lift)?
       selected.points[node][1]-(anchor(selected,node)?.[1]??selected.datum):null;
-    if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides,soft?radius:0,level,tangents&&selected&&!isWater(selected));
+    if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides,soft?radius:0,level,tangents&&selected&&!isWater(selected),jointOpen?matches:[],localWidth);
   }
   function tick(){
     if(!active)return;
@@ -128,6 +132,21 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function check(){
     const box=q('.rd-check');
     if(!box||!selected||isWater(selected))return;
+    const match=q('[data-match]');
+    if(match&&jointOpen){
+      const {joints,skipped}=network(pending(),city.roads,true);
+      matches=joints.filter(j=>j.arms.some(a=>a.f.s.id===selected.id));
+      const warn=skipped.has(selected.id);
+      match.dataset.warning=warn;
+      if(matches.length&&selected.corner==null)btn('join').textContent='Задать радиус для этой дороги';
+      else btn('join').textContent='Сопрягать на земле';
+      match.textContent=matches.length?'Сопряжений · '+matches.length:
+        selected.corner===0?'Сопряжение отключено.':selected.corner?'Нет подходящих пересечений.':'Включите для настройки радиуса. Учитываются улицы на одном уровне.';
+      if(matches.some(j=>j.radius<selected.corner))match.textContent+=' Применён меньший радиус двух дорог.';
+      if(warn)match.textContent+=' Тесный или сложный узел пропущен. Уменьшите радиус или поправьте оси.';
+      q('.rd-links').innerHTML=matches.map((j,i)=>'<button data-do="focusJoin" data-index="'+i+'">'+(j.arms.length===3?'Т':'Х')+' · '+(i+1)+' · R '+j.radius+' м</button>').join('');
+      paint();
+    }
     const {grade,gap}=clearance(selected,full().filter(row=>!row.reference));
     const warn=grade>.12||gap<4.5;
     box.textContent='Макс. уклон '+(grade*100).toFixed(1).replace('.',',')+' %'+
@@ -150,15 +169,29 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       city.roads.filter(s=>filter==='axis'?s.reference:!s.reference&&Math.sign(s.level)===+filter);
     for(const k in names){btn(k).setAttribute('aria-pressed',mode===k&&!compare);btn(k).disabled=compare;}
     btn('fold').setAttribute('aria-expanded',!fold);
-    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius,vertical,tangents});
+    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius,vertical,tangents,localWidth,laneOpen,jointOpen});
+    for(const details of panel.querySelectorAll('.rd-fold'))details.ontoggle=()=>{
+      if(!details.isConnected)return;
+      if(details.hasAttribute('data-joints')){
+        if(jointOpen===details.open)return;
+        jointOpen=details.open;check();paint();
+      }else{
+        if(laneOpen===details.open)return;
+        laneOpen=details.open;
+      }
+      if(details.open)details.scrollIntoView({block:'nearest'});
+      queueView();
+    };
     if(q('.rd-section')){
       q('.rd-section').ontoggle=e=>{expanded=e.target.open;};
-      section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();});
+      section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();},node);
     }
     if(btn('leftBank'))[btn('leftBank'),btn('rightBank')].forEach((b,i)=>b.setAttribute('aria-pressed',bank===i));
     hint.textContent=compare?'Исходная сцена · нажмите «До», чтобы вернуться':
       mode!=='select'?'Клик — точка    ·    Enter — готово    ·    Esc — отмена':
       selected&&tangents&&!drag?.lift&&!isWater(selected)?'Тяните ромб, чтобы изменить поворот · Авто — сброс касательных':
+      selected&&localWidth&&!isWater(selected)&&!vertical&&!drag?.lift&&!locked(selected,node)?
+        'Тяните жёлтые ручки для ширины · Shift + точка — высота':
       selected?(isWater(selected)?'Тяните точку':vertical||drag?.lift?'По высоте · Esc — отменить':'Shift + точка — высота')+
         '   ·   Двойной клик — вставить   ·   Delete — удалить':
       'Клик по дороге — выбор    ·    Колесо — масштаб    ·    Shift + мышь — сдвиг карты';
@@ -185,7 +218,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     }catch(error){say(error.message);reload();}
   }
   function clear(){
-    mode='select';selected=null;insertAt=null;node=edge=bank=0;points=[];drag=pressed=mouse=null;epoch++;
+    matches=[];mode='select';selected=null;insertAt=null;node=edge=bank=0;points=[];drag=pressed=mouse=null;epoch++;
   }
   function reload(id=selected?.id){
     const previous=selected,position=node,segment=edge,shore=bank;
@@ -233,13 +266,23 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function finish(){
     if(mode==='select'||points.length<(mode==='pond'?3:2))return;
     if(mode==='pond'&&!validRing(points))return say('Контур должен быть замкнутым, без пересечений.');
-    choose(makeNew(mode,'new-'+crypto.randomUUID(),points),0);
+    const street=mode==='street';
+    if(street){
+      const roads=full();
+      for(const i of [0,points.length-1]){
+        const end=snapStreet(points[i],roads);
+        if(within(end,city.bounds)&&distance(end,points[i?i-1:1])>.5)points[i]=end;
+      }
+    }
+    const item=makeNew(mode,'new-'+crypto.randomUUID(),points);
+    if(street)item.corner=5;
+    choose(item,0);
     filter='all';commit();
   }
   function setMode(k){
     clear();mode=k;fold=false;if(k!=='select')filter='all';show();
   }
-  function action(k){
+  function action(k,target){
     if(dialog.open)return cloudAction(k);
     if(Object.hasOwn(names,k))return setMode(k);
     switch(k){
@@ -254,9 +297,30 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       case 'sample':return sample();
       case 'last':choose(log.edits.at(-1));return focus();
       case 'leftBank':case 'rightBank':bank=Number(k==='rightBank');return show();
+      case 'globalWidth':localWidth=false;return show();
+      case 'localWidth':localWidth=true;vertical=tangents=false;return show();
+      case 'resetWidth':selected.widths[node]=null;clearUnused(selected);return commit();
+      case 'join':selected.corner=selected.corner?0:5;return commit();
+      case 'focusJoin':{
+        const match=matches[+target.dataset.index];
+        if(match){
+          r.camera={...r.camera,target:match.center.slice(),distance:Math.max(52,...match.arms.map(a=>a.cut*4)),pitch:1.32};
+          moved();
+        }
+        return;
+      }
+      case 'addLane':{
+        const lane=laneRange(selected,node,+target.dataset.side);
+        if(lane){
+          (selected.lanes??=[]).push(lane);laneOpen=true;commit();
+          q('.rd-lane:last-child')?.scrollIntoView({block:'nearest'});
+        }
+        return;
+      }
+      case 'dropLane':selected.lanes.splice(+target.dataset.index,1);clearUnused(selected);return commit();
       case 'soft':soft=!soft;return show();
-      case 'vertical':vertical=!vertical;tangents=false;return show();
-      case 'tangent':tangents=!tangents;vertical=false;return show();
+      case 'vertical':vertical=!vertical;tangents=false;if(vertical)localWidth=false;return show();
+      case 'tangent':tangents=!tangents;vertical=false;if(tangents)localWidth=false;return show();
       case 'autoArms':if(selected?.arcs){aim(selected,node,null);commit();}return;
       case 'erase':
         if(!selected||!removeNode(selected,node))return say('Концы исходной дороги и минимальное число точек защищены.');
@@ -278,7 +342,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       case 'load':return q('input[type=file]').click();
     }
   }
-  ui.onclick=e=>{const target=e.target.closest('button[data-do]');if(target)action(target.dataset.do);};
+  ui.onclick=e=>{const target=e.target.closest('button[data-do]');if(target)action(target.dataset.do,target);};
   function param(el){
     const key=el.dataset.param;if(!key||!selected||!Number.isFinite(el.valueAsNumber))return;
     const v=clamp(el.valueAsNumber,+el.min,+el.max);
@@ -287,10 +351,17 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       const y=(anchor(selected,node)?.[1]??selected.datum)+v;
       liftNodes(selected,start,influence(selected,node,soft?radius:0),node,y-start[node][1]);
     }
-    else if(key==='width'||key==='height')selected[key]=v;
+    else if(key==='nodeWidth'){
+      const nodes=el.startWidths??=nodesOf(samples(selected));
+      setWidth(selected,nodes,influence(selected,node,soft?radius:0),node,v);
+    }else if(key.startsWith('lane')){
+      const i=+key.match(/\d+$/)[0],l=selected.lanes[i];
+      l[key.startsWith('laneWidth')?'width':'taper']=v;
+      q('[data-run="'+i+'"]').textContent=laneCaption(l,nodesOf(samples(selected)));
+    }else if(key==='width'||key==='height'||key==='corner')selected[key]=v;
     else selected.profile[key]=v;
     for(const field of panel.querySelectorAll('[data-param="'+key+'"]'))if(field!==el)field.value=v;
-    if(expanded&&q('.rd-section'))section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();});
+    if(expanded&&q('.rd-section'))section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();},node);
     update();
   }
   panel.oninput=e=>param(e.target);
@@ -311,7 +382,9 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     }else if(el.hasAttribute('data-radius')){radius=+el.value;soft=true;show();}
     else if(el.hasAttribute('data-filter')){filter=el.value;clear();show();}
     else if(el.hasAttribute('data-bank')){selected.banks[edge][bank]=el.value;commit();}
-    else if(el.dataset.param){param(el);commit();}
+    else if(el.hasAttribute('data-lane')){
+      selected.lanes[+el.dataset.lane][el.dataset.bound]=+el.value;commit();
+    }else if(el.dataset.param){param(el);commit();}
   };
   function xy(e){const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];}
   function plane(q,h){
@@ -341,7 +414,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     if(hit.row.reference){
       filter='all';
       const street=makeNew('street','new-'+crypto.randomUUID(),hit.row.points);
-      street.width=hit.row.width;
+      street.width=clamp(hit.row.width,3,42);street.corner=5;
       choose(street,hit.edge);
       say('На этой оси нет полотна. Измените параметр, чтобы создать дорогу.');
       return;
@@ -370,6 +443,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       const up=lift&&geometry.project([h.p[0],h.p[1]+1,h.p[2]]);
       // Keep height controllable even in plan view, where the vertical axis projects to a dot.
       drag={id:e.pointerId,start:lift?null:plane(pos,h.p[1]),y:h.p[1],lift,startY:pos[1],
+        sizing:h.widthGrip?{...h,nodes:nodesOf(samples(selected)),original:structuredClone(selected.widths)}:null,
         grip:h.arm?h:null,arcs:h.arm?structuredClone(selected.arcs):null,
         pxPerM:up?Math.max(20,Math.abs(up[1]-h.q[1])):20,
         original:selected.points.map(p=>p.slice()),weights:influence(selected,node,soft?radius:0),changed:false};
@@ -399,7 +473,16 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       const dest=plane(mouse,drag.y);
       if(!dest||!drag.start)return;
       const dx=dest[0]-drag.start[0],dz=dest[2]-drag.start[2];
-      if(drag.grip){
+      if(drag.sizing){
+        const {nodes,sign,nx,nz,original}=drag.sizing;
+        const delta=2*sign*(dx*nx+dz*nz);
+        const value=Math.round((nodes[node].core+delta)*100)/100;
+        selected.widths=structuredClone(original);
+        setWidth(selected,nodes,drag.weights,node,value);
+        const core=nodesOf(samples(selected))[node].core;
+        for(const input of panel.querySelectorAll('[data-param=nodeWidth]'))input.value=core.toFixed(2);
+        if(expanded&&q('.rd-section'))section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();},node);
+      }else if(drag.grip){
         const {arm,scale}=drag.grip;
         selected.arcs=structuredClone(drag.arcs);
         aim(selected,node,arm,arm.x+dx/scale,arm.z+dz/scale);
@@ -410,7 +493,13 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   },true);
   canvas.addEventListener('pointerup',e=>{
     if(drag?.id===e.pointerId){
-      const {changed,previewed}=drag;drag=null;canvas.style.cursor='';
+      const {changed,previewed,lift,grip,sizing}=drag;
+      if(changed&&!lift&&!grip&&!sizing&&selected.type==='street'&&selected.corner&&
+        (node===0||node===selected.points.length-1)){
+        const end=snapStreet(selected.points[node],full().filter(s=>s.id!==selected.id));
+        if(within(end,city.bounds)&&distance(end,selected.points[node?node-1:1])>.5)selected.points[node]=end;
+      }
+      drag=null;canvas.style.cursor='';
       if(changed)commit();else{show();if(previewed)gpu.request(log.edits);}
       return;
     }
@@ -420,7 +509,8 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   document.addEventListener('keydown',e=>{
     if(!active||dialog.open||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
     if(e.key==='Escape'&&drag){
-      selected.points=drag.original;if(drag.grip)selected.arcs=drag.arcs;
+      selected.points=drag.original;if(drag.sizing)selected.widths=drag.sizing.original;
+      if(drag.grip)selected.arcs=drag.arcs;
       drag=null;show();gpu.request(log.edits);return;
     }
     if(!compare&&selected&&!drag&&(e.key==='Delete'||e.key==='Backspace')){

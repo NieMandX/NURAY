@@ -20,8 +20,22 @@ def build(web=WEB):
         raise ValueError('Road index does not match the Moscow City 3 km sector')
     html = (viewer / 'index.html').read_text(encoding='utf-8')
     version = hashlib.sha256((viewer / 'app.js').read_bytes()).hexdigest()[:12]
+    # Keep one coherent set of modules (including the worker) when Pages
+    # serves a client that has cached a previous project format.
+    files = sorted(p for p in (viewer / 'road-editor').iterdir()
+                   if p.suffix in ('.js', '.css') or p.name == 'city-v1.json.gz')
+    digest = hashlib.sha256()
+    for path in files:
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    bundle = viewer / ('road-editor-' + digest.hexdigest()[:12])
+    bundle.mkdir(exist_ok=True)
+    for path in files:
+        (bundle / path.name).write_bytes(path.read_bytes())
+    imports = json.dumps({'imports': {'./road-editor/editor.js': f'./{bundle.name}/editor.js'}})
     for before, after in (
-        ('<head>', '<head><base href="../prototype/tiles/" data-editor="moscow-city">'),
+        ('<head>', '<head><base href="../prototype/tiles/" data-editor="moscow-city">' +
+         f'<script type="importmap">{imports}</script>'),
         ('<title>Inn.vision</title>', f'<title>Inn.vision · {TITLE}</title>'),
         ('id="region-title">Городская сцена', f'id="region-title">{TITLE}'),
         ('class="viewer-header"', 'class="viewer-header viewer-header-centered viewer-header-petersburg"'),

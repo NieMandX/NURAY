@@ -1,3 +1,4 @@
+import {readRoadSettings,roadLimits} from './width.js';
 import {anchor} from './spline.js';
 import {distance,isWater,makeEdit,validRing,profile} from './shapes.js';
 
@@ -5,7 +6,7 @@ export const release='moscow-city-20261108-r1';
 export const storageKey='nuray:studio:'+release+':v1';
 export const banks={grass:'Травяной откос',quay:'Набережная',rail:'Набережная с перилами',parapet:'Каменный парапет'};
 export const limits={
-  edit:[2,40,-6,6],street:[3,42,-5,5],bridge:[4,42,3,32],tunnel:[4,32,-32,-6],
+  edit:[...roadLimits.edit,-6,6],street:[...roadLimits.street,-5,5],bridge:[...roadLimits.bridge,3,32],tunnel:[...roadLimits.tunnel,-32,-6],
   river:[3,180,-6,2],pond:[8,8,-6,2],
 };
 export function within(p,[l,t,r,b]){
@@ -42,7 +43,8 @@ export function decode(raw,city){
     const line=section.outline;
     check(Array.isArray(line)&&line.length>=2&&line.length<=32&&line[0][0]===-1&&line.at(-1)[0]===1);
     line.forEach(([x,y],i)=>check(between(y,level<0?3:.2,level<0?9:6)&&between(x,-1,1)&&(!i||x>line[i-1][0])));
-    const curve={};
+    const curve=readRoadSettings(s,check);
+    if(level)check(s.corner===undefined);
     if(s.arcs!==undefined){
       check(s.type!=='pond'&&Array.isArray(s.arcs)&&s.arcs.length===s.points.length-1);
       for(const pair of s.arcs)check(pair===null||(Array.isArray(pair)&&pair.length===2&&

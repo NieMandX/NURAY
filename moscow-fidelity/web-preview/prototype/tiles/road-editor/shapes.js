@@ -1,3 +1,4 @@
+import {dimensions} from './width.js';
 // Metres in the viewer's local X (east), Y (up), Z (south) frame.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 import {mix,lerp,distance,bezier,controls} from './spline.js';
@@ -47,7 +48,7 @@ export function crossing(a,b,c,d){
   const det=dx*ez-ex*dz;
   if(Math.abs(det)<1e-8)return;
   const x=c[0]-a[0],z=c[2]-a[2],u=(x*ez-z*ex)/det,v=(x*dz-z*dx)/det;
-  if(u>=0&&u<=1&&v>=0&&v<=1)return [u,v];
+  if(u>=-1e-8&&u<=1+1e-8&&v>=-1e-8&&v<=1+1e-8)return [clamp(u,0,1),clamp(v,0,1)];
 }
 export function validRing(ps){
   if(ps.length<3||Math.abs(ringArea(ps))<3)return false;
@@ -85,7 +86,7 @@ export function samples(s){
       const end=Math.min(j+1,hi),last=end===stations.length-1;
       const arc=pond?null:controls(s.points,i,s.arcs?.[i]);
       const span=distance(a,b)*(end-start);
-      const n=Math.max(2,Math.ceil(span/(s.base?2:1.75)),!pond&&s.arcs?.[i]?8:0);
+      const n=Math.max(isWater(s)?2:6,Math.ceil(span/(isWater(s)?1.75:1)),!pond&&s.arcs?.[i]?8:0);
       for(let m=0;m<n+Number(last);m++){
         const u=mix(start,end,m/n),t=(u-lo)/(hi-lo),l=mix(stations[j],stations[j+1],u-j);
         const p=pond?lerp(a,b,t):bezier(arc,t);
@@ -105,6 +106,7 @@ export function samples(s){
     const d=distance(a,b)||1;
     out[i].nx=(a[2]-b[2])/d;out[i].nz=(b[0]-a[0])/d;
   }
+  if(!isWater(s))dimensions(s,out);
   return out;
 }
 export const side=(v,k,y=0)=>[v.p[0]+k*v.nx,v.p[1]+y,v.p[2]+k*v.nz];
@@ -122,7 +124,7 @@ export function box(points,k=0){
 }
 export function field(s){
   const path=samples(s),pond=s.type==='pond',water=isWater(s);
-  const radius=pond?9:Math.max(s.width,...path.map(e=>e.old[3]||0))*.5+16;
+  const radius=pond?9:path.reduce((r,e)=>Math.max(r,e.old[3]||0,2*(e.left||0),2*(e.right||0)),s.width)*.5+16;
   const bounds=box(path.map(v=>v.old),radius);
   const cells=new Map(),cell=24;
   for(let i=0;i<path.length-1;i++){
@@ -146,8 +148,10 @@ export function field(s){
     if(best>radius*radius)return inner?{bank:'grass',d:-radius,y:s.datum+s.height}:null;
     const a=path[index],b=path[index+1],t=hit.t;
     const old=lerp(a.old,b.old,t),p=lerp(a.p,b.p,t);
-    const dist=Math.sqrt(best),w=mix(a.w,b.w,t),d=pond?(inner?-dist:dist):dist-(s.base?old[3]:w)*.5;
-    return {old,p,d,y:p[1],w,dist,side:hit.side,f:mix(a.f,b.f,t),nx:mix(a.nx,b.nx,t),nz:mix(a.nz,b.nz,t),
+    const dist=Math.sqrt(best),w=mix(a.w,b.w,t),key=hit.side<0?'left':'right';
+    const half=water?w*.5:mix(a[key],b[key],t);
+    const d=pond?(inner?-dist:dist):dist-(s.base?old[3]*.5:half);
+    return {old,p,d,y:p[1],w,half,dist,side:hit.side,f:mix(a.f,b.f,t),nx:mix(a.nx,b.nx,t),nz:mix(a.nz,b.nz,t),
       bank:water?s.banks[a.i][pond||hit.side<0?0:1]:null};
   }
   return {s,path,bounds,nearest};
@@ -168,7 +172,7 @@ export function clearance(s,others){
       if(!hit)continue;
       const l=mix(a.l,b.l,hit[0]);if(l<1||l>a.total-1)continue;
       const dy=Math.abs(mix(a.p[1],b.p[1],hit[0])-mix(v[1],w[1],hit[1]));
-      if(other.level===s.level&&dy<.45)continue;
+      if(other.level===s.level&&dy<=.65)continue;
       const upper=mix(a.p[1],b.p[1],hit[0])>mix(v[1],w[1],hit[1])?s:other;
       const thickness=upper.level>0&&upper.profile?Math.max(...upper.profile.outline.map(p=>p[1])):1;
       gap=Math.min(gap,dy-thickness);count++;

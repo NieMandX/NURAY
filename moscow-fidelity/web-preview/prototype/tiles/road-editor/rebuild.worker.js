@@ -1,5 +1,6 @@
-import {field,isWater} from './shapes.js';
-import {generate,applies,deform} from './geometry.js';
+import {network} from './junction.js';
+import {isWater} from './shapes.js';
+import {generate,generateJoint,applies,deform} from './geometry.js';
 const cache=new Map();
 let bytes=0;
 function retain(key,block){
@@ -9,9 +10,9 @@ function retain(key,block){
     bytes-=b.vertices.byteLength+b.indices.byteLength;cache.delete(first);
   }
 }
-let catalog,job;
+let catalog,roads,job;
 function rebuild(edits){
-  const fields=edits.map(field),out=[],transfer=[];
+  const {fields,joints}=network(edits,roads),out=[],transfer=[];
   let total=0;
   function collect(id,mesh,water=false){
     if(!mesh||!mesh.indices.byteLength)return;
@@ -19,7 +20,9 @@ function rebuild(edits){
     if(total>220*1048576)throw Error('Слишком большая область правки. Разделите её на варианты.');
     out.push({id,...mesh,water});transfer.push(mesh.vertices,mesh.indices);
   }
-  for(const f of fields)if(f.s.type!=='edit')collect('draft/'+f.s.id,generate(f),isWater(f.s));
+  for(const f of fields)if(f.s.type!=='edit'||f.s.lanes?.length)collect('draft/'+f.s.id,generate(f),isWater(f.s));
+  joints.forEach((j,i)=>collect('junction/'+i,generateJoint(j)));
+  fields.push(...joints);
   const pending=new Map();
   for(const c of catalog){
     const touching=fields.filter(f=>applies(f,c));
@@ -39,7 +42,7 @@ function finish(){
 }
 self.onmessage=({data})=>{
   try{
-    if(data.catalog){catalog=data.catalog;return;}
+    if(data.catalog){catalog=data.catalog;roads=data.roads;return;}
     if(data.edits){rebuild(data.edits);return;}
     if(data.done){
       if(data.error)job.error=data.error;

@@ -1,6 +1,6 @@
 import {WaterHeights} from '../../../src/district/ocean/planar-math.js';
 
-export function preview(r,onState){
+export function preview(r,onState,getRoads=()=>[]){
   let worker,busy=false,pending,version=0,base,own=[],timer,originalWater;
   const destroy=items=>items.forEach(c=>{c.vertex.destroy();c.index.destroy();});
   function refresh(){
@@ -53,7 +53,7 @@ export function preview(r,onState){
       base=r.chunks;originalWater=r.waterHeights;
       worker=new Worker(new URL('./rebuild.worker.js',import.meta.url),{type:'module'});
       const catalog=base.filter(c=>!c.instanced&&r.assets.has(c.id)).map(({id,name,bounds})=>({id,name,bounds}));
-      worker.postMessage({catalog});
+      worker.postMessage({catalog,roads:getRoads()});
       worker.onerror=e=>{restore();onState('Ошибка расчёта · '+e.message,true);};
     }
     const token=version;

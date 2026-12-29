@@ -96,7 +96,13 @@ function pondTop(out,points,y){
     if(!ok)throw Error('Проверьте контур пруда');
   }
 }
-export function generate({s,path}){
+function laneStripe(out,a,b,sign,deck){
+  const k=sign<0?'left':'right';
+  if(Math.min(a[k]-a.core/2,b[k]-b.core/2)<.55||Math.floor((a.run+b.run)/7)%2)return;
+  const edge=(v,d)=>side(v,sign*(v.core/2+d),deck(v,v.core/2)+.028);
+  out.quad(edge(a,-.07),edge(b,-.07),edge(b,.07),edge(a,.07),3);
+}
+export function generate({s,path,cuts=[]}){
   const out=mesh(),k=s.width*.5;
   if(s.type==='pond')pondTop(out,s.points,s.datum+s.height);
   let pier=0;
@@ -113,36 +119,44 @@ export function generate({s,path}){
       }
       continue;
     }
+    if(cuts.some(([lo,hi])=>a.run>=lo-1e-6&&b.run<=hi+1e-6))continue;
     const deck=s.type==='bridge',tunnel=s.type==='tunnel',pr=s.profile;
-    const cross=x=>-Math.abs(x)*pr.slope/100;
+    const cross=(v,x)=>-Math.abs(x)*pr.slope/100*(s.base?v.f:1);
     const roof=tunnel?Math.max(...pr.outline.map(p=>p[1])):0;
-    function strip(x,u,y,v,m){
-      out.quad(side(a,x,y),side(b,x,y),side(b,u,v),side(a,u,v),m);
-    }
-    if(Math.floor((a.l+b.l)/7)%2===0)sweep(out,a,b,-.07,.07,.022,3);
+    if(!s.base&&Math.floor((a.run+b.run)/7)%2===0)sweep(out,a,b,-.07,.07,.022,3);
     for(const sign of [-1,1]){
-      const x=sign*k;
-      strip(0,x,0,cross(x),0);
-      sweep(out,a,b,x-sign*.28,x-sign*.14,cross(x-sign*.21)+.021,3);
+      if(s.lanes)laneStripe(out,a,b,sign,cross);
+      if(s.base)continue;
+      // Use both cross-sections, including the underside, rather than a
+      // constant-width extrusion along each span.
+      const rim=(v,offset=0,h=0)=>{
+        const half=sign<0?v.left:v.right;
+        return side(v,sign*(half+offset),cross(v,half)+h);
+      };
+      out.quad(a.p,b.p,rim(b),rim(a),0);
+      const paint=(v,d)=>rim(v,d,.021-d*pr.slope/100);
+      out.quad(paint(a,-.28),paint(b,-.28),paint(b,-.14),paint(a,-.14),3);
       if(tunnel){
-        const top=v=>side(v,x,Math.min(depthAt(s,sign)+.05,Math.max(.15,v.old[1]-v.p[1]+.3)));
-        out.quad(side(a,x,cross(x)-.1),side(b,x,cross(x)-.1),top(b),top(a),6,true);
+        const top=v=>side(v,sign<0?-v.left:v.right,Math.min(depthAt(s,sign)+.05,Math.max(.15,v.old[1]-v.p[1]+.3)));
+        out.quad(rim(a,0,-.1),rim(b,0,-.1),top(b),top(a),6,true);
       }else{
-        const outer=x+sign*(sign<0?pr.left:pr.right),y=cross(x)+pr.curb;
-        wall(out,a,b,x,cross(x),y,9);
-        sweep(out,a,b,x,outer,y,deck?10:7);
-        wall(out,a,b,outer,deck?-depthAt(s,sign):y-.4,y,9);
+        const outer=sign<0?pr.left:pr.right;
+        const walk=(v,d,h=0)=>rim(v,d,h+pr.curb);
+        const bottom=v=>deck?side(v,sign*(outer+(sign<0?v.left:v.right)),-depthAt(s,sign)):walk(v,outer,-.4);
+        out.quad(rim(a),rim(b),walk(b,0),walk(a,0),9,true);
+        out.quad(walk(a,0),walk(b,0),walk(b,outer),walk(a,outer),deck?10:7);
+        out.quad(bottom(a),bottom(b),walk(b,outer),walk(a,outer),9,true);
         if(deck){
-          wall(out,a,b,outer,y,y+.6,10);wall(out,a,b,outer-sign*.2,y,y+.6,10);
-          sweep(out,a,b,outer,outer-sign*.2,y+.6,10);
+          for(const d of [outer,outer-.2])out.quad(walk(a,d),walk(b,d),walk(b,d,.6),walk(a,d,.6),10,true);
+          out.quad(walk(a,outer,.6),walk(b,outer,.6),walk(b,outer-.2,.6),walk(a,outer-.2,.6),10);
         }
       }
     }
     if(deck||(tunnel&&Math.min(a.old[1]-a.p[1],b.old[1]-b.p[1])>=roof+.05)){
-      const xy=([u,h])=>[u*(k+(deck?(u<0?pr.left:pr.right):0)),deck?-h:h];
+      const xy=(v,[u,h])=>side(v,u*((u<0?v.left:v.right)+(deck?(u<0?pr.left:pr.right):0)),deck?-h:h);
       for(let j=1;j<pr.outline.length;j++){
-        const [x,y]=xy(pr.outline[j-1]),[u,v]=xy(pr.outline[j]);
-        out.quad(side(a,x,y),side(b,x,y),side(b,u,v),side(a,u,v),deck?10:6,true);
+        const c=pr.outline[j-1],d=pr.outline[j];
+        out.quad(xy(a,c),xy(b,c),xy(b,d),xy(a,d),deck?10:6,true);
       }
       if(deck&&a.l-pier>26&&a.p[1]-a.old[1]>depthAt(s,0)+1){
         column(out,side(a,0,-depthAt(s,0)+.05),.78,a.p[1]-a.old[1]+.5,10);pier=a.l;
@@ -152,23 +166,40 @@ export function generate({s,path}){
   return out.finish();
 }
 
+export function generateJoint({center,ring,walks}){
+  const out=mesh();
+  ring.forEach((v,i)=>out.triangle(center,v,ring[(i+1)%ring.length],0));
+  const top=({p,curb})=>[p[0],p[1]+curb,p[2]];
+  for(const arc of walks)for(let i=1;i<arc.length;i++){
+    const a=arc[i-1],b=arc[i];
+    out.quad(a.p,b.p,top(b),top(a),9,true);
+    out.quad(top(a),top(b),b.outer,a.outer,7);
+  }
+  return out.finish();
+}
+
 function displace(v,fields,name){
   const [x,y,z]=v;
   let px=x,py=y,pz=z,material=null;
   for(const field of fields){
-    const s=field.s,h=field.nearest(x,z);
+    const s=field.s,h=s.type==='junction'?field.nearest(px,pz):field.nearest(x,z);
     if(!h)continue;
-    if(s.type==='edit'){
+    if(s.type==='junction'){
+      // Lay the original curb, paint and terrain under the shared platform.
+      // Keep other elevations and the existing approach beyond the seam.
+      const gate=1-smooth((Math.abs(y-h.y)-.8)/.8);
+      py=mix(py,Math.min(py,h.y-.08),gate*h.weight);
+    }else if(s.type==='edit'){
       const delta=Math.abs(y-h.old[1]);
       const gate=1-smooth((delta-(s.level?1.8:1.3))/1.5);
       if(!gate)continue;
       const pr=s.profile,edge=s.level?1:2;
       const weight=gate*(1-smooth((h.d-edge)/12));
       const walk=s.level<0?0:((h.side<0?pr.left:pr.right)-edge)*clamp(h.d/edge,0,1)*h.f;
-      const d=((h.w-h.old[3])*.5*clamp(h.dist/(.5*h.old[3]),0,1)+walk)*h.side;
+      const d=((h.half-h.old[3]*.5)*clamp(h.dist/(.5*h.old[3]),0,1)+walk)*h.side;
       px+=weight*(h.p[0]-h.old[0]+h.nx*d);
       pz+=weight*(h.p[2]-h.old[2]+h.nz*d);
-      let rise=-pr.slope*.01*Math.min(h.dist,h.old[3]/2);
+      let rise=-pr.slope*.01*Math.min(h.dist/(h.old[3]*.5||1),1)*h.half;
       if(h.d>=0&&s.level>=0)rise+=(pr.curb-.10)*clamp(h.d/.17,0,1);
       if(s.level>0&&/^overpass_(bottom|side|riser)/.test(name)){
         const u=h.side*h.dist/(h.old[3]*.5+edge);
@@ -191,7 +222,7 @@ function displace(v,fields,name){
         py=mix(h.y-.065,py,smooth((h.d+.12)/.65));
       }else{
         const extent=h.side<0?s.profile.left:s.profile.right;
-        const target=h.y-.055-Math.min(h.dist,s.width/2)*s.profile.slope*.01+smooth((h.d+.12)/.36)*s.profile.curb;
+        const target=h.y-.055-Math.min(h.dist,h.half)*s.profile.slope*.01+smooth((h.d+.12)/.36)*s.profile.curb;
         py=mix(target,py,smooth((h.d-extent)/4));
       }
     }
@@ -212,7 +243,7 @@ export function deform(block,fields,name){
   };
   const transform=p=>p.shifted??=displace(p,fields,name);
   const midpoint=(a,b)=>[...lerp(a.slice(0,6),b,.5),a[6]];
-  const regions=fields.map(f=>({box:f.bounds,step:f.s.type==='tunnel'?1.1:isWater(f.s)?1.8:
+  const regions=fields.map(f=>({box:f.bounds,step:f.s.type==='junction' ? .6 : f.s.type==='tunnel'?1.1:isWater(f.s)?1.8:
     name==='overpass_bottom'&&f.s.profile.outline.some(p=>p[1]!==1)?.8:3}));
   let changed=false;
   function split(a,b,c,m,depth){

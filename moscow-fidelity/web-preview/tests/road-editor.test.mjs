@@ -242,3 +242,147 @@ test('a project on the first device seeds the empty cloud without replacing an e
   const a=client.open();await a.start();a.save(draft(12));await a.connect({id:'m'});
   assert.equal(project.edits[0].width,12);
 });
+
+import {nodesOf,setWidth,laneRange,taperFor} from '../prototype/tiles/road-editor/width.js';
+import {generateJoint} from '../prototype/tiles/road-editor/geometry.js';
+import {network,snapStreet} from '../prototype/tiles/road-editor/junction.js';
+
+const closeTo=(a,b,tol=1e-5)=>assert.ok(Math.abs(a-b)<tol,`${a} vs ${b}`);
+const street=(id,ps)=>({...makeNew('street','new-'+id,ps),corner:5});
+const straight=()=>street('a',[[-60,0,0],[0,0,0],[60,0,0]]);
+const lane={side:1,start:0,end:2,width:3.5,taper:20};
+test('local width respects the sampled source, weighted nodes and pinned ends',()=>{
+  const varying={...row,points:[[-60,0,0,8],[-30,0,0,9],[0,0,0,10],[30,0,0,9],[60,0,0,8]]};
+  const s=makeEdit(varying),before=structuredClone(s.points);
+  const initial=nodesOf(samples(s));
+  setWidth(s,initial,influence(s,2,1),2,17);
+  setWidth(s,initial,influence(s,2,1),2,14);
+  assert.deepEqual(nodesOf(samples(s)).map(p=>p.w),[8,11,14,11,8]);
+  assert.deepEqual(before,s.points);
+  const moved=xyz(deform(triangle([[0,0,5],[1,0,5],[0,0,4]]),[field(s)],'roadbed_flat'));
+  closeTo(moved[0][2],7);
+  assert.ok(split(s,1,.5));
+  closeTo(nodesOf(samples(s))[2].w,12.625);
+  assert.ok(removeNode(s,2));closeTo(nodesOf(samples(s))[2].w,14);
+});
+test('one-sided lane expands the correct shoulder, paint, pick area and sidewalk, then tapers out',()=>{
+  for(const s of [makeEdit(row),straight()]){
+    const f0=field(s);s.lanes=[{...lane}];
+    const f=field(s);
+    for(const v of f.path){
+      const offset=Math.min(v.run,120-v.run);
+      closeTo(v.left,4);closeTo(v.w,4+v.right);
+      if(offset>=20)closeTo(v.right,7.5);
+      if(offset<1e-6)closeTo(v.w,8);
+    }
+    closeTo(f.nearest(-50,4).half,5.75,.01);
+    assert.ok(findRoad([s],[0,0,7.3],'all',.05));
+    assert.equal(findRoad([s],[0,0,-7.3],'all',.05),undefined);
+    assert.ok(generate(f).indices.byteLength);
+    if(s.base){
+      const tri=z=>triangle([[0,0,z],[.1,0,z],[0,0,z+.1]]);
+      closeTo(xyz(deform(tri(4),[f],'curb_top'))[0][2],7.5);
+      assert.equal(deform(tri(-4),[f],'curb_top'),null);
+      assert.equal(deform(tri(4),[f0],'curb_top'),null);
+    }else{
+      const data=generate(f);closeTo(data.bounds.min[2],-6);closeTo(data.bounds.max[2],9.5);
+    }
+  }
+});
+test('lane ranges survive subdivision, point deletion and export, short transitions meet at midpoint',()=>{
+  const s=straight();s.lanes=[{...lane,start:1,taper:60}];
+  const initial=taperFor(s.lanes[0],nodesOf(samples(s)));
+  closeTo(initial.ramp,30);
+  assert.equal(laneRange(s,1,1),null);
+  assert.ok(laneRange(s,1,-1));
+  assert.ok(split(s,0));assert.deepEqual(s.lanes[0],{...lane,start:2,end:3,taper:60});
+  assert.ok(split(s,2));closeTo(nodesOf(samples(s))[3].right,7.5);
+  assert.deepEqual(decode(encode([s],city),city),[s]);
+  assert.ok(removeNode(s,3));assert.ok(removeNode(s,3));assert.equal(s.lanes,undefined);
+});
+test('deck, parapet and tunnel lining use asymmetric sections without joining a ground road',()=>{
+  const road=straight();
+  for(const type of ['bridge','tunnel']){
+    const s=makeNew(type,'new-'+type,[[0,0,-70],[0,0,0],[0,0,70]]);
+    s.widths=[null,12,null];s.lanes=[{...lane}];
+    const {fields,joints}=network([s,road]);
+    assert.equal(joints.length,0);
+    const vs=xyz(generate(fields[0])).filter(p=>Math.abs(p[2])<.001);
+    const k=type==='bridge'?1:0;
+    closeTo(Math.max(...vs.map(p=>p[0])),6+k);
+    closeTo(Math.min(...vs.map(p=>p[0])),-9.5-k);
+    assert.ok(vs.some(p=>Math.abs(p[0]+9.5+k)<.001&&Math.abs(p[1]-(k?7:-2.75))<.001));
+  }
+});
+test('T and X junctions share approach seams, interrupt paint, trim curbs and preserve upper levels',()=>{
+  for(const end of [0,70]){
+    const a=straight(),b=street('b',[[0,0,-70],[0,0,end]]);
+    const {fields,joints}=network([a,b]);
+    assert.equal(joints.length,1);
+    const j=joints[0];
+    assert.equal(j.arms.length,end?4:3);
+    const vs=xyz(generateJoint(j));
+    assert.ok(vs.every(p=>p.every(Number.isFinite)));
+    for(const arm of j.arms){
+      assert.ok(vs.some(p=>Math.hypot(p[0]-arm.end.p[0],p[2]-arm.end.p[2])<1e-5));
+    }
+    for(const f of fields){
+      assert.equal(f.cuts.length,1);
+      const points=xyz(generate(f));
+      assert.ok(points.every(p=>Math.hypot(p[0],p[2])>9.9));
+    }
+    const tri=y=>triangle([[0,y,0],[.1,y,0],[0,y,.1]]);
+    assert.ok(xyz(deform(tri(.1),[j],'curb_top')).every(p=>p[1]<0));
+    assert.equal(deform(tri(7),[j],'paint'),null);
+    for(const name of ['roadbed_tunnel','roadbed_overpass','building'])assert.equal(applies(j,{name,bounds:{min:[-10,-9,-10],max:[10,9,10]}}),false);
+  }
+});
+test('a snapped approach meets a changing edge within the taper and re-solves on moving away',()=>{
+  const a=straight();a.lanes=[{...lane,end:1,taper:20}];
+  const p=snapStreet([-10,.15,3],[a]);
+  closeTo(p[1],0);closeTo(p[2],0);
+  const b=street('b',[[-10,0,55],p]);
+  for(const r of [3,5,6]){
+    b.corner=r;
+    const {joints}=network([a,b]);
+    assert.equal(joints.length,1);assert.equal(joints[0].arms.length,3);
+  }
+  // The added lane widens by more than the default 2 m approach
+  // allowance before the cut. The solve must increase the setback.
+  a.lanes[0].taper=25;a.corner=b.corner=6;
+  assert.equal(network([a,b]).joints.length,1);
+  b.points[1][2]=15;assert.equal(network([a,b]).joints.length,0);
+  assert.equal(network([street('c',crossing)],[row]).joints.length,1);
+  assert.deepEqual(snapStreet([-10,7,3],[a]),[-10,7,3]);
+});
+test('ignore incompatible elevation, disabled junction, and insufficient room without cutting the road',()=>{
+  const a=straight(),b=street('b',crossing);
+  b.height=1;
+  assert.equal(network([a,b]).joints.length,0);
+  b.height=0;b.corner=0;assert.equal(network([a,b]).joints.length,0);
+  b.corner=4;b.points[1][2]=2;
+  const {joints,fields,skipped}=network([a,b]);
+  assert.equal(joints.length,0);assert.ok(skipped.has(a.id));
+  assert.ok(fields.every(f=>!f.cuts));
+});
+test('reject invalid width, lane and junction data while retaining older projects',()=>{
+  const s=makeEdit(row);
+  assert.deepEqual(decode(encode([s],city),city),[s]);
+  for(const entry of [{widths:[null,3]},{widths:[3,3,null]},{widths:[null,50,null]},
+    {lanes:[lane,lane]},{lanes:[{...lane,side:0}]},{lanes:[{...lane,end:4}]},
+    {lanes:[{...lane,taper:-4}]},{corner:35}]){
+    assert.throws(()=>decode(encode([{...s,...entry}],city),city));
+  }
+  const river=makeNew('river','new-river',crossing);
+  assert.throws(()=>decode(encode([{...river,lanes:[lane]}],city),city));
+});
+test('widths, lanes, junctions and view survive automatic cloud resume on another client',async()=>{
+  let project=null;
+  const send=async(_,rev,p)=>{if(p)project=p;return {revision:project?'v1':null,project};};
+  const one=fakeEditor(send).open(),two=fakeEditor(send).open();
+  const a=straight();a.widths=[null,13,null];a.lanes=[lane];
+  await one.start();await one.connect({id:'m'});
+  const data={...JSON.parse(encode([a],city)),view:{node:1,localWidth:true,laneOpen:true,jointOpen:true}};
+  one.save(data);await one.flush();await two.start();
+  assert.deepEqual(await two.connect({id:'m'}),data);
+});

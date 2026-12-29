@@ -1,3 +1,4 @@
+import {laneRange,nodesOf,taperFor} from './width.js';
 import {anchor,removable} from './spline.js';
 import {limits,banks} from './project.js';
 import {isWater,ringArea,samples} from './shapes.js';
@@ -48,7 +49,41 @@ function slider(id,label,unit,min,max,value,step=.05){
     '<input aria-label="'+label+'" data-param="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+fmt(value)+'">'+
     '<input aria-label="'+label+', '+unit+'" data-param="'+id+'" type="number" step="any" min="'+min+'" max="'+max+'" value="'+fmt(value)+'"><small>'+unit+'</small></label>';
 }
-export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits,soft,radius,vertical,tangents}){
+const direction=sign=>sign<0?'Слева':'Справа';
+export function laneCaption(l,nodes){
+  const {length,ramp}=taperFor(l,nodes);
+  return 'Длина '+fmt(length).toLocaleString('ru')+' м · '+(ramp<l.taper?'переход сокращён до ':'переход ')+fmt(ramp).toLocaleString('ru')+' м';
+}
+function lanes(s,node,path,open){
+  const nodes=nodesOf(path),rows=s.lanes||[];
+  const card=(l,i)=>{
+    const selector=k=>{
+      const from=k==='start';
+      const options=nodes.map((v,j)=>{
+        if((from?j>=l.end:j<=l.start)||rows.some(o=>o!==l&&o.side===l.side&&o.start<=(from?l.end:j)&&o.end>=(from?j:l.start)))return '';
+        return '<option value="'+j+'" '+(l[k]===j?'selected':'')+'>№ '+(j+1)+'</option>';
+      });
+      return '<select aria-label="'+(from?'Начало':'Конец')+' полосы '+(i+1)+'" data-lane="'+i+'" data-bound="'+k+'">'+options.join('')+'</select>';
+    };
+    return '<div class="rd-lane"><div class="rd-row"><strong>'+direction(l.side)+'</strong>'+selector('start')+'<span>→</span>'+selector('end')+
+      '<button data-do="dropLane" data-index="'+i+'" title="Убрать полосу" aria-label="Убрать полосу '+(i+1)+'">'+icon('erase')+'</button></div>'+
+      slider('laneWidth'+i,'Полоса','м',2.5,4.5,l.width,.05)+slider('laneRamp'+i,'Переход','м',3,100,l.taper,1)+
+      '<small data-run="'+i+'">'+laneCaption(l,nodes)+'</small></div>';
+  };
+  return '<details class="rd-fold" data-lanes '+(open?'open':'')+'><summary>Дополнительные полосы'+
+    (rows.length?' <em>'+rows.length+'</em>':'')+'</summary><div class="rd-sides">'+[-1,1].map(sign=>
+    '<button data-do="addLane" data-side="'+sign+'" '+(laneRange(s,node,sign)?'':'disabled')+'>+ '+direction(sign)+'</button>').join('')+
+    '</div><small>Стороны по ходу нумерации точек. Переход на обоих концах.</small>'+rows.map(card).join('')+'</details>';
+}
+function joints(s,open){
+  if(s.level)return '';
+  return '<details class="rd-fold" data-joints '+(open?'open':'')+'><summary>Перекрёстки'+
+    (s.corner?' <em>'+fmt(s.corner)+' м</em>':'')+'</summary>'+
+    '<button data-do="join" aria-pressed="'+!!s.corner+'">Сопрягать на земле</button>'+
+    (s.corner?slider('corner','Радиус','м',1,20,s.corner,.5):'')+
+    '<p data-match>Проверяем пересечения…</p><div class="rd-links"></div></details>';
+}
+export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits,soft,radius,vertical,tangents,localWidth,laneOpen,jointOpen}){
   if(compare)return '<h3>Исходная сцена</h3><p>Правки временно скрыты.</p>'+btn('compare','Показать проект','К проекту');
   if(mode!=='select')return '<h3>'+names[mode]+'</h3><p>'+(mode==='pond'?'Обведите берег пруда. Замкните контур кликом по первой точке.':
     'Отметьте начало, изгибы и конец '+({bridge:'эстакады',tunnel:'тоннеля',street:'дороги',river:'русла'})[mode]+'.')+'</p>'+
@@ -63,6 +98,11 @@ export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded
   const fixed=s.base&&(node===0||node===s.points.length-1);
   const path=samples(s);
   const pr=s.profile;
+  const local=!water&&localWidth&&!fixed;
+  const widthOptions=water?'':'<div class="rd-scope" role="group" aria-label="Область изменения ширины">'+
+    '<button data-do="globalWidth" aria-pressed="'+!local+'">Вся дорога</button>'+
+    '<button data-do="localWidth" '+(fixed?'disabled':'')+' aria-pressed="'+local+'">Точка № '+(node+1)+'</button></div>';
+  const width=local?nodesOf(path)[node].core:s.width;
   const section=water?'':'<details class="rd-section" '+(expanded?'open':'')+'><summary>Поперечный профиль</summary>'+
     '<div class="rd-presets"></div><svg viewBox="0 0 256 112" aria-label="Разрез дороги"></svg><div class="rd-row" data-outline></div>'+
     (s.level>0?'<div class="rd-presets">'+btn('under','Камера под пролётом','Под пролёт')+btn('focus','Вернуться к виду сверху','Сверху')+'</div>':'')+
@@ -80,10 +120,11 @@ export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded
     '<select data-radius aria-label="Соседей с каждой стороны" title="Количество точек с каждой стороны">'+
     [1,2,3,4,5,6,8,10,12].map(n=>'<option value="'+n+'" '+(n===radius?'selected':'')+'>± '+n+'</option>').join('')+'</select>'+
     (water?'':'<button data-do="vertical" aria-label="Только по высоте" aria-pressed="'+vertical+'" title="Только по высоте · Shift при перетаскивании">'+icon('vertical')+'</button>')+'</div>'+
-    (pond?'':slider('width',s.estimated?'Ширина ≈':'Ширина','м',min,max,s.width,.1))+
+    widthOptions+(pond?'':slider(local?'nodeWidth':'width',s.estimated?'Ширина ≈':'Ширина','м',min,max,width,.1))+
+    (local&&typeof s.widths?.[node]==='number'?btn('resetWidth','Вернуть ширину этой точки','Сброс ширины точки'):'')+
     slider('height',water?'Уровень Δ':'Высота Δ','м',low,high,s.height,.1)+
     (water?'':fixed?'<p>Конец закреплён на стыке дорог.</p>':slider('node','Точка '+(node+1)+' Δ','м',-6,6,s.points[node][1]-(anchor(s,node)?.[1]??s.datum)))+
-    (s.estimated?'<p>Ширина оценочная. Проверьте края по покрытию.</p>':'')+shore+section+
+    (s.estimated?'<p>Ширина оценочная. Проверьте края по покрытию.</p>':'')+shore+(water?'':lanes(s,node,path,laneOpen)+joints(s,jointOpen))+section+
     '<div class="rd-check"></div><hr><div class="rd-row">'+btn('split','Разделить сегмент '+(edge+1),'+ Точка')+
     '<button data-do="erase" '+(removable(s,node)?'':'disabled')+' title="Удалить точку · Delete" aria-label="Удалить точку">'+icon('erase')+'</button>'+
     (!s.base&&!edits.some(item=>item.id===s.id)?btn('build','Создать полотно','Создать'):

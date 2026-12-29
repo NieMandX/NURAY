@@ -1,3 +1,4 @@
+import {nodesOf} from './width.js';
 import {arms,influence,locked} from './spline.js';
 import {samples,side,closest,isWater,inside,clamp,mix} from './shapes.js';
 
@@ -16,7 +17,8 @@ export function findRoad(rows,point,filter,metres){
       if(check.d2>=nearest)continue;
       nearest=check.d2;
       const d=Math.sqrt(nearest);
-      const radius=s.type==='pond'?0:(a[3]??s.width)/2;
+      const key=check.side<0?'left':'right';
+      const radius=line&&!isWater(s)?mix(line[i-1][key],line[i][key],check.t):s.type==='pond'?0:(a[3]??s.width)/2;
       const dy=Math.abs(y-mix(a[1],b[1],check.t));
       if(!interior&&d>radius+clamp(metres*6,1.5,20)){candidate=null;continue;}
       if(filter==='all'&&dy>Math.max(3,metres*2)&&s.level>=0&&!interior){candidate=null;continue;}
@@ -34,7 +36,7 @@ export function overlay(canvas,geometry){
   canvas.after(sheet);
   const project=p=>geometry.project(p);
   let handles=[],segments=[],grips=[];
-  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0,lift=null,tangents=false){
+  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0,lift=null,tangents=false,joints=[],localWidth=false){
     const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
     if(sheet.width!==Math.round(w*ratio)||sheet.height!==Math.round(h*ratio)){
       sheet.width=Math.round(w*ratio);sheet.height=Math.round(h*ratio);
@@ -71,10 +73,15 @@ export function overlay(canvas,geometry){
     const path=samples(s),ps=path.map(a=>project(a.p));
     const ring=s.type==='pond',water=isWater(s);
     if(!ring)for(const sign of [-1,1]){
-      const shoulder=path.map(a=>project(side(a,sign*a.w*.5)));
+      const key=sign<0?'left':'right';
+      const shoulder=path.map(a=>project(side(a,sign*(water?a.w*.5:a[key]))));
+      if(s.lanes?.some(l=>l.side===sign)){
+        line(path.map(a=>a[key]>a.core/2+.03?project(side(a,sign*a.core/2)):null),'#ffdf94',1.8,[6,4]);
+      }
       line(shoulder,'#153e48aa',2.4);line(shoulder,'#befff6',1.2,[5,5]);
       if(water&&(sign===1?1:0)===bank)line(shoulder.filter((q,i)=>path[i].i===edge||path[i-1]?.i===edge),'#ffcd72',3.3);
     }
+    for(const j of joints)line([...j.ring,j.ring[0]].map(project),'#ffc474',2.2);
     line(ps,'#0c3f46db',5);line(ps,'#69ecd1',2.5);
     line(ps.filter((q,i)=>path[i].i===edge||path[i-1]?.i===edge),'#ffcd72',3);
     for(let i=0;i<ps.length-1;i++)if(ps[i]&&ps[i+1]){
@@ -94,6 +101,23 @@ export function overlay(canvas,geometry){
     }
     handles.forEach(({q},i)=>dot(q,i===node,locked(s,i)));
     const q=handles[node]?.q;
+    const sizing=q&&localWidth&&!water&&!tangents&&lift===null&&!locked(s,node);
+    if(sizing){
+      const v=nodesOf(path)[node];
+      for(const sign of [-1,1]){
+        const end=project(side(v,sign*v.core/2));
+        if(!end)continue;
+        const dx=end[0]-q[0],dy=end[1]-q[1],pixels=Math.hypot(dx,dy);
+        if(pixels<.5)continue;
+        const pad=14/pixels;
+        const xy=[end[0]+dx*pad,end[1]+dy*pad];
+        grips.push({q:xy,p:v.p,i:node,widthGrip:true,sign,nx:v.nx,nz:v.nz});
+        line([q,xy],'#142d39',4);line([q,xy],'#ffd078',1.8);
+        ctx.save();ctx.translate(...xy);ctx.rotate(Math.atan2(dy,dx));
+        ctx.fillStyle='#ffcd75';ctx.strokeStyle='#182a36';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.roundRect(-3.5,-7,7,14,2);ctx.fill();ctx.stroke();ctx.restore();
+      }
+    }
     if(q&&tangents&&lift===null){
       const p=handles[node].p;
       for(const arm of arms(s,node)){
@@ -117,10 +141,11 @@ export function overlay(canvas,geometry){
           line([[x-5,end-5*sign],[x,end],[x+5,end-5*sign]],'#abf4ff',2.2);
         }
       }
-      const value=vertical?'Δ '+(lift>0?'+':'')+lift.toFixed(2).replace('.',','):Number(s.width.toFixed(2)).toLocaleString('ru');
-      const text='№ '+(node+1)+'   ·   '+value+' м';
+      const value=vertical?'Δ '+(lift>0?'+':'')+lift.toFixed(2).replace('.',','):Number(nodesOf(path)[node].w.toFixed(2)).toLocaleString('ru');
+      const extra=!vertical&&s.lanes?.length&&nodesOf(path)[node].w-nodesOf(path)[node].core>.01;
+      const text='№ '+(node+1)+'   ·   '+(extra?'всего ':'')+value+' м';
       ctx.font='550 12px system-ui, sans-serif';
-      const width=ctx.measureText(text).width+18,left=q[0]-width*.5,top=q[1]-(vertical?65:tangents?78:39);
+      const width=ctx.measureText(text).width+18,left=clamp(q[0]-width*.5,3,w-width-3),top=q[1]-(vertical?65:tangents?78:sizing?58:39);
       ctx.fillStyle='#13222bef';ctx.beginPath();ctx.roundRect(left,top,width,24,6);ctx.fill();
       ctx.fillStyle='#fff';ctx.fillText(text,left+9,top+16);
     }

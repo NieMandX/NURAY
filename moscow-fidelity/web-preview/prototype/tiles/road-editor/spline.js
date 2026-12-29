@@ -1,3 +1,4 @@
+import {onInsert,onDelete} from './width.js';
 // The parameter of a control point is its station on the original sequence
 // of spans. Deleting a handle never deletes samples of the underlying terrain.
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
@@ -85,6 +86,7 @@ export function split(s,i,t=.5){
     arcs.splice(i,1,offsets([a,ab,e,p]),offsets([p,f,cd,d]));s.arcs=arcs;
     ps.splice(i+1,0,p);
   }
+  onInsert(s,i+1);
   if(s.banks?.length)s.banks.splice(i+1,0,[...s.banks[i]]);
   return true;
 }
@@ -93,6 +95,7 @@ export function removeNode(s,i){
   const n=s.points.length;
   topology(s);
   s.knots?.splice(i,1);
+  onDelete(s,i);
   if(s.banks?.length)s.banks.splice(Math.min(i,s.banks.length-1),1);
   if(s.arcs){
     if(i===0)s.arcs.shift();
