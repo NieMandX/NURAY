@@ -1,3 +1,4 @@
+import {anchor} from './spline.js';
 import {distance,isWater,makeEdit,validRing,profile} from './shapes.js';
 
 export const release='moscow-city-20261108-r1';
@@ -41,23 +42,40 @@ export function decode(raw,city){
     const line=section.outline;
     check(Array.isArray(line)&&line.length>=2&&line.length<=32&&line[0][0]===-1&&line.at(-1)[0]===1);
     line.forEach(([x,y],i)=>check(between(y,level<0?3:.2,level<0?9:6)&&between(x,-1,1)&&(!i||x>line[i-1][0])));
+    const curve={};
+    if(s.arcs!==undefined){
+      check(s.type!=='pond'&&Array.isArray(s.arcs)&&s.arcs.length===s.points.length-1);
+      for(const pair of s.arcs)check(pair===null||(Array.isArray(pair)&&pair.length===2&&
+        pair.every(d=>Array.isArray(d)&&d.length===3&&d.every(v=>between(v,-5000,5000)))));
+      curve.arcs=s.arcs;
+    }
     if(edit){
       const road=city.roads.find(r=>r.id===s.id);check(road);
       const original=makeEdit(road);
-      points(s.base);check(s.base.length===s.points.length);
+      points(s.base);
+      if(s.knots!==undefined){
+        check(Array.isArray(s.knots)&&s.knots.length===s.points.length&&s.knots[0]===0&&s.knots.at(-1)===s.base.length-1);
+        s.knots.forEach((v,i)=>check(Number.isFinite(v)&&(!i||v>s.knots[i-1])));
+        curve.knots=s.knots;
+      }else check(s.base.length===s.points.length);
       // Extra control points can only subdivide a source segment.
       let j=0,last=0;
       s.base.forEach((p,i)=>{
         const a=original.base[j],b=original.base[j+1];
         const t=distance(p,a)/(distance(a,b)||1);
         check(t>=last-.00001&&t<=1.00001&&p.every((x,k)=>Math.abs(x-a[k]-t*(b[k]-a[k]))<.001));
-        check(p[3]===s.points[i][3]&&distance(p,s.points[i])<=12.01&&Math.abs(p[1]-s.points[i][1])<=6.01);
+
         last=t;
-        if(!i||i===s.base.length-1)check(p.every((v,k)=>v===s.points[i][k])&&(!i?t===0:t>.99999));
+        if(!i||i===s.base.length-1)check(!i?t===0:t>.99999);
         if(t>.999999&&j<original.base.length-2){j++;last=0;}
       });
       check(j===original.base.length-2);
-      return {...original,points:s.points,base:s.base,height:s.height,width:s.width,profile:section};
+      s.points.forEach((p,i)=>{
+        const src=anchor(s,i);
+        check(Math.abs(p[3]-src[3])<.001&&distance(p,src)<=12.01&&Math.abs(p[1]-src[1])<=6.01);
+        if(!i||i===s.points.length-1)check(p.every((v,k)=>v===src[k]));
+      });
+      return {...original,points:s.points,base:s.base,height:s.height,width:s.width,profile:section,...curve};
     }
     check(/^new-[a-zA-Z0-9-]+$/.test(s.id)&&Number.isFinite(s.datum)&&Math.abs(s.datum)<500);
     if(isWater(s)){
@@ -65,7 +83,7 @@ export function decode(raw,city){
       check(Array.isArray(s.banks)&&s.banks.length===s.points.length-(s.type==='pond'?0:1)&&
         s.banks.every(row=>Array.isArray(row)&&row.length===2&&row.every(k=>Object.hasOwn(banks,k))));
     }
-    return {type:s.type,id:s.id,points:s.points,level,profile:section,
+    return {type:s.type,id:s.id,points:s.points,level,profile:section,...curve,
       height:s.height,width:s.width,datum:s.datum,banks:isWater(s)?s.banks:[]};
   });
 }

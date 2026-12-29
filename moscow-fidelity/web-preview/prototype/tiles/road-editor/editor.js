@@ -1,5 +1,7 @@
+import {anchor,locked,influence,translateNodes,removeNode} from './spline.js';
 import {clamp,clearance,distance,isWater,makeEdit,makeNew,samples,split,validRing,box} from './shapes.js';
-import {storageKey,history,decode,encode,within} from './project.js';
+import {history,decode,encode,within} from './project.js';
+import {projectSync,parseKey} from './sync.js';
 import {preview} from './preview.js';
 import {overlay,findRoad} from './overlay.js';
 import {section} from './section.js';
@@ -20,7 +22,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   const panel=q('.rd-content'),status=q('.rd-footer b'),info=q('.rd-footer small'),hint=q('.rd-hint');
   const layer=overlay(canvas,geometry);layer.sheet.hidden=true;
   let city,log=history(),active=false,fold=false,mode='select',node=0,edge=0,bank=0,filter='all',expanded=false;
-  let guides=[];
+  let guides=[],soft=false,radius=4,insertAt=null;
   let selected,drag,pressed,mouse,points=[],compare=false,frame,cam,toastTimer,epoch=0,checkTimer;
   const say=msg=>{
     const toast=q('.rd-toast');toast.textContent=msg;toast.hidden=false;
@@ -28,6 +30,80 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   };
   const display=(text,error=false)=>{status.textContent=text;status.dataset.error=error;if(error)say(text);};
   const gpu=preview(r,display);
+  const dialog=q('.rd-cloud'),keyInput=q('.rd-cloud input[type=password]');
+  let cloud,cloudStatus,viewTimer,lastView,initial;
+  function cloudInfo(s=cloudStatus){
+    if(!s)return;
+    cloudStatus=s;
+    const warning=!!s.message||!s.local;
+    info.textContent=(!s.local&&!s.paired?'Без сохранения':s.state)+' · правок '+log.edits.length;
+    info.dataset.warn=warning;
+    btn('cloud').dataset.state=warning?'warn':s.paired&&!s.dirty?'ok':'';
+    btn('cloud').title='Яндекс Облако · '+s.state;
+    q('.rd-cloud p').textContent=(s.message||(s.paired?s.state+'. Правки и ракурс сохраняются автоматически.':
+      'Введите ключ один раз в этом браузере. На другом компьютере используйте тот же ключ. До подключения правки остаются здесь.'))+
+      (!s.local?' Не удалось записать копию в браузер.':'');
+    q('[data-pair]').hidden=s.paired;q('[data-linked]').hidden=!s.paired;
+    for(const k of ['connect','keyfile','disconnect','refresh','dismiss'])btn(k).disabled=s.busy;
+    btn('refresh').disabled=s.busy||s.dirty&&!s.blocked;
+    btn('refresh').textContent=s.blocked?'Принять облачную копию':'Загрузить из облака';
+    btn('backup').hidden=!cloud?.backup;
+  }
+  function view(){
+    const {target,distance,yaw,pitch}=r.camera;
+    return {target:[...target],distance,yaw,pitch,selected:selected?.id,node,edge,bank,soft,radius,filter,expanded};
+  }
+  function restore(doc){
+    if(!doc)return false;
+    clear();compare=false;log=history(doc.edits);gpu.request(log.edits);
+    const v=doc.view;
+    if(!Array.isArray(v?.target)||v.target.length!==3||!v.target.every(x=>Number.isFinite(x)&&Math.abs(x)<1e6)||
+      ![v.distance,v.pitch,v.yaw].every(Number.isFinite)||v.distance<.05||v.distance>1e6||Math.abs(v.pitch)>Math.PI){
+      if(log.edits.length){choose(log.edits.at(-1));focus();}else sample();
+    }else{
+      r.camera={target:[...v.target],distance:v.distance,pitch:v.pitch,yaw:v.yaw};moved();
+      const item=log.edits.find(t=>t.id===v.selected)??city.roads.find(t=>t.id===v.selected&&!t.reference);
+      if(item){
+        selected=item.type?structuredClone(item):makeEdit(item);
+        node=clamp(v.node|0,0,selected.points.length-1);
+        edge=clamp(v.edge|0,0,selected.points.length-(selected.type==='pond'?1:2));bank=+(v.bank===1);
+      }
+      soft=v.soft===true;radius=[1,2,3,4,5,6,8,10,12].includes(v.radius)?v.radius:4;
+      filter=['0','1','-1','water','axis'].includes(v.filter)?v.filter:'all';expanded=!!v.expanded;
+      show();
+    }
+    lastView=JSON.stringify(view());return true;
+  }
+  function queueView(){
+    if(!active||!lastView||dialog.open)return;
+    clearTimeout(viewTimer);viewTimer=setTimeout(saveView,950);
+  }
+  function saveView(){
+    if(active&&lastView&&!dialog.open&&lastView!==JSON.stringify(view()))save();
+  }
+  function download(raw,name='Moscow-City.nuray.json'){
+    const a=document.createElement('a');a.download=name;
+    a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  async function cloudAction(k){
+    if(k==='local')return download(encode(log.edits,city));
+    if(k==='backup')return download(cloud.backup,'Moscow-City.backup.json');
+    if(cloud.busy)return;
+    if(k==='dismiss')return dialog.close();
+    if(k==='keyfile')return q('.rd-cloud input[type=file]').click();
+    try{
+      if(k==='disconnect'){await cloud.disconnect();return;}
+      const candidate=k==='connect'?await parseKey(keyInput.value):undefined;
+      keyInput.value='';
+      const next=await cloud.connect(candidate,k==='refresh'?'cloud':'');
+      if(next){restore(next);if(!cloudStatus.message)dialog.close();}
+      else if(!cloudStatus.message&&cloud.paired){save();dialog.close();}
+    }catch{q('.rd-cloud p').textContent='Проверьте файл ключа и разрешение браузера на хранение данных.';}
+  }
+  dialog.oncancel=e=>{if(cloud.busy)e.preventDefault();};
+  dialog.onclose=()=>{keyInput.value='';};
+  keyInput.onkeydown=e=>{if(e.key==='Enter')cloudAction('connect');};
   const full=()=>[...log.edits,...city.roads.filter(s=>!log.edits.some(t=>t.id===s.id))];
   const pending=()=>{
     if(!selected)return log.edits;
@@ -38,12 +114,12 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function paint(){
     if(!active)return;
     layer.sheet.hidden=compare;
-    if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides);
+    if(!compare)layer.draw(selected,node,edge,bank,points,mouse,log.edits,guides,soft?radius:0);
   }
   function tick(){
     if(!active)return;
     const c=r.camera,key=[...c.target,c.distance,c.yaw,c.pitch,canvas.width,canvas.height,canvas.clientWidth,canvas.clientHeight].join();
-    if(cam!==key){cam=key;paint();}
+    if(cam!==key){cam=key;paint();queueView();}
     frame=requestAnimationFrame(tick);
   }
   function check(){
@@ -63,7 +139,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     btn('compare').disabled=!log.edits.length||mode!=='select';
     btn('save').disabled=!log.edits.length;
     btn('compare').setAttribute('aria-pressed',compare);
-    info.textContent='В браузере · правок '+log.edits.length;
+    cloudInfo();
     clearTimeout(checkTimer);checkTimer=setTimeout(check,110);
   }
   function show(){
@@ -71,7 +147,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       city.roads.filter(s=>filter==='axis'?s.reference:!s.reference&&Math.sign(s.level)===+filter);
     for(const k in names){btn(k).setAttribute('aria-pressed',mode===k&&!compare);btn(k).disabled=compare;}
     btn('fold').setAttribute('aria-expanded',!fold);
-    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits});
+    panel.innerHTML=inspector({selected,node,edge,bank,mode,points,filter,expanded,compare,edits:log.edits,soft,radius});
     if(q('.rd-section')){
       q('.rd-section').ontoggle=e=>{expanded=e.target.open;};
       section(q('.rd-section'),selected,done=>{if(done)commit(false);else update();});
@@ -79,14 +155,15 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     if(btn('leftBank'))[btn('leftBank'),btn('rightBank')].forEach((b,i)=>b.setAttribute('aria-pressed',bank===i));
     hint.textContent=compare?'Исходная сцена · нажмите «До», чтобы вернуться':
       mode!=='select'?'Клик — точка    ·    Enter — готово    ·    Esc — отмена':
-      selected?'Тяните точку    ·    Клик по линии — сегмент    ·    Shift + мышь — сдвиг карты':
+      selected?(soft?'Влияние ± '+radius:'Тяните точку')+'   ·   Двойной клик по линии — вставить   ·   Delete — удалить':
       'Клик по дороге — выбор    ·    Колесо — масштаб    ·    Shift + мышь — сдвиг карты';
     canvas.style.cursor=mode==='select'?'':'crosshair';
-    sync();paint();
+    sync();paint();queueView();
   }
   function save(){
-    try{localStorage.setItem(storageKey,encode(log.edits,city));}
-    catch{info.textContent='Без автосохранения';say('Скачайте проект JSON. Хранилище браузера недоступно.');}
+    clearTimeout(viewTimer);
+    const v=view();lastView=JSON.stringify(v);
+    cloud.save({...JSON.parse(encode(log.edits,city)),view:v});
   }
   function apply(){gpu.request(compare?[]:log.edits);show();save();}
   function update(){
@@ -103,7 +180,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     }catch(error){say(error.message);reload();}
   }
   function clear(){
-    mode='select';selected=null;node=edge=bank=0;points=[];drag=pressed=mouse=null;epoch++;
+    mode='select';selected=null;insertAt=null;node=edge=bank=0;points=[];drag=pressed=mouse=null;epoch++;
   }
   function reload(id=selected?.id){
     const previous=selected,position=node,segment=edge,shore=bank;
@@ -158,9 +235,11 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     clear();mode=k;fold=false;if(k!=='select')filter='all';show();
   }
   function action(k){
+    if(dialog.open)return cloudAction(k);
     if(Object.hasOwn(names,k))return setMode(k);
     switch(k){
       case 'close':return close();
+      case 'cloud':saveView();cloudInfo();dialog.showModal();return;
       case 'home':r.camera=structuredClone(overview);moved();return;
       case 'fold':fold=!fold;btn('fold').setAttribute('aria-expanded',!fold);return;
       case 'cancel':return setMode('select');
@@ -170,8 +249,15 @@ export function install({r,canvas,geometry,moved,overview,auto}){
       case 'sample':return sample();
       case 'last':choose(log.edits.at(-1));return focus();
       case 'leftBank':case 'rightBank':bank=Number(k==='rightBank');return show();
+      case 'soft':soft=!soft;return show();
+      case 'erase':
+        if(!selected||!removeNode(selected,node))return say('Концы исходной дороги и минимальное число точек защищены.');
+        node=Math.min(node,selected.points.length-1);
+        edge=Math.min(node,selected.points.length-(selected.type==='pond'?1:2));
+        insertAt=null;return commit();
       case 'split':
-        split(selected,edge);node=edge+1;return commit();
+        if(!split(selected,edge,insertAt??.5))return say('Добавьте точку дальше от соседних узлов или ближе к исходной оси.');
+        node=edge+1;insertAt=null;return commit();
       case 'build':return commit();
       case 'remove':
         log.replace(log.edits.filter(e=>e.id!==selected.id));clear();return apply();
@@ -180,11 +266,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
         if(compare)return;
         if(mode!=='select'){if(k==='undo'){points.pop();show();}return;}
         log[k]();return reload();
-      case 'save':{
-        const a=document.createElement('a');a.download='Moscow-City.nuray.json';
-        a.href=URL.createObjectURL(new Blob([encode(log.edits,city)],{type:'application/json'}));
-        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
-      }
+      case 'save':return download(encode(log.edits,city));
       case 'load':return q('input[type=file]').click();
     }
   }
@@ -192,7 +274,7 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   function param(el){
     const key=el.dataset.param;if(!key||!selected||!Number.isFinite(el.valueAsNumber))return;
     const v=clamp(el.valueAsNumber,+el.min,+el.max);
-    if(key==='node')selected.points[node][1]=(selected.base?.[node][1]??selected.datum)+v;
+    if(key==='node')selected.points[node][1]=(anchor(selected,node)?.[1]??selected.datum)+v;
     else if(key==='width'||key==='height')selected[key]=v;
     else selected.profile[key]=v;
     for(const field of panel.querySelectorAll('[data-param="'+key+'"]'))if(field!==el)field.value=v;
@@ -204,13 +286,18 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     const el=e.target;
     if(el.type==='file'){
       const file=el.files[0];el.value='';if(!file)return;
+      if(dialog.contains(el)){
+        if(file.size>1024){q('.rd-cloud p').textContent='Выберите файл личного ключа.';return;}
+        keyInput.value=(await file.text()).trim();return cloudAction('connect');
+      }
       try{
         if(file.size>5e6)throw Error('Файл проекта слишком большой');
         const rows=decode(await file.text(),city);
         if(!active)return;
         compare=false;log.replace(rows);reload(null);focus();
       }catch(error){say(error.message);}
-    }else if(el.hasAttribute('data-filter')){filter=el.value;clear();show();}
+    }else if(el.hasAttribute('data-radius')){radius=+el.value;soft=true;show();}
+    else if(el.hasAttribute('data-filter')){filter=el.value;clear();show();}
     else if(el.hasAttribute('data-bank')){selected.banks[edge][bank]=el.value;commit();}
     else if(el.dataset.param){param(el);commit();}
   };
@@ -220,10 +307,10 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     const t=(h-eye[1])/d[1];
     return t>0&&Number.isFinite(t)?[eye[0]+t*d[0],h,eye[2]+t*d[2]]:null;
   }
-  async function click(q0){
+  async function click(q0,insert=false){
     if(mode==='select'&&selected){
       const ix=layer.segment(q0);
-      if(ix!=null){edge=ix;node=ix;show();return;}
+      if(ix){edge=ix.i;insertAt=ix.t;node=ix.i;if(insert)action('split');else show();return;}
     }
     if(mode==='pond'&&points.length>=3){
       const start=geometry.project(points[0]);
@@ -251,14 +338,22 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     if(selected.type==='river'){bank=hit.bank;show();}
     if(r.camera.distance>750)focus();
   }
+  canvas.addEventListener('dblclick',e=>{
+    if(!active||compare||!selected||mode!=='select'||e.shiftKey||e.ctrlKey||e.metaKey)return;
+    const pos=xy(e),ix=layer.segment(pos);
+    if(!ix||layer.handle(pos))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    edge=ix.i;insertAt=ix.t;action('split');
+  },true);
   canvas.addEventListener('pointerdown',e=>{
     if(!active||compare||e.button!==0||e.shiftKey||!e.isPrimary){pressed=null;return;}
     const pos=xy(e),h=selected&&layer.handle(pos);
-    if(!h){pressed={pos,id:e.pointerId};return;}
+    if(!h){pressed={pos,id:e.pointerId,insert:e.ctrlKey||e.metaKey};return;}
     e.stopImmediatePropagation();canvas.setPointerCapture(e.pointerId);
     node=h.i;edge=Math.min(node,selected.points.length-(selected.type==='pond'?1:2));
-    const fixed=selected.base&&(node===0||node===selected.points.length-1);
-    if(!fixed)drag={id:e.pointerId,start:plane(pos,h.p[1]),y:h.p[1],point:selected.points[node].slice(),changed:false};
+    insertAt=null;
+    if(!locked(selected,node))drag={id:e.pointerId,start:plane(pos,h.p[1]),y:h.p[1],
+      original:selected.points.map(p=>p.slice()),weights:influence(selected,node,soft?radius:0),changed:false};
     show();
   },true);
   canvas.addEventListener('pointermove',e=>{
@@ -273,20 +368,20 @@ export function install({r,canvas,geometry,moved,overview,auto}){
     e.stopImmediatePropagation();
     const dest=plane(mouse,drag.y);
     if(!dest||!drag.start)return;
-    const p=selected.points[node],src=selected.base?.[node];
-    const next=[drag.point[0]+dest[0]-drag.start[0],drag.y,drag.point[2]+dest[2]-drag.start[2]];
-    if(!within(next,city.bounds))return;
-    const t=src?Math.min(1,12/(distance(src,next)||1)):1;
-    for(const k of [0,2])p[k]=src?src[k]+t*(next[k]-src[k]):next[k];
+    translateNodes(selected,drag.original,drag.weights,dest[0]-drag.start[0],dest[2]-drag.start[2],city.bounds);
     drag.changed=true;canvas.style.cursor='grabbing';update();
   },true);
   canvas.addEventListener('pointerup',e=>{
     if(drag?.id===e.pointerId){const done=drag.changed;drag=null;canvas.style.cursor='';if(done)commit();return;}
-    if(pressed?.id===e.pointerId){pressed=null;click(xy(e)).catch(err=>say(err.message));}
+    if(pressed?.id===e.pointerId){const insert=pressed.insert;pressed=null;click(xy(e),insert).catch(err=>say(err.message));}
   },true);
   canvas.addEventListener('pointercancel',()=>{pressed=null;if(drag)reload();});
   document.addEventListener('keydown',e=>{
-    if(!active||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
+    if(!active||dialog.open||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
+    if(e.key==='Escape'&&drag){selected.points=drag.original;drag=null;paint();gpu.request(log.edits);return;}
+    if(!compare&&selected&&!drag&&(e.key==='Delete'||e.key==='Backspace')){
+      e.preventDefault();if(!e.repeat)action('erase');return;
+    }
     if(e.key==='Escape'){if(compare)action('compare');else if(selected||mode!=='select')setMode('select');else close();}
     else if(e.key==='Enter'&&mode!=='select'&&!e.target.matches('button:focus-visible'))finish();
     else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();action(e.shiftKey?'redo':'undo');}
@@ -308,18 +403,20 @@ export function install({r,canvas,geometry,moved,overview,auto}){
            ![x+l,y-d,x+b,y-t].every((v,i)=>v===r.tileset.manualAreas.initial.boundsMSK[i]))
           throw Error('Координаты дорог не совпадают с загруженным участком.');
         city=index;
-        try{const raw=localStorage.getItem(storageKey);if(raw)log=history(decode(raw,city));}
-        catch{say('Не удалось восстановить локальный проект.');}
+        cloud=projectSync({city,notify:cloudInfo});
+        initial=await cloud.start();
       }
       if(token!==epoch)return;
       for(const id of otherTools)if($(id).getAttribute('aria-pressed')==='true')$(id).click();
       $('area-picker').disabled=true;toggle.setAttribute('aria-pressed','true');
       compare=false;active=true;ui.hidden=false;fold=false;filter='all';clear();
-      gpu.request(log.edits);
-      if(auto){
+      if(initial){restore(initial);initial=null;auto=false;}
+      else if(auto){
         auto=false;
         if(log.edits.length){choose(log.edits.at(-1));focus();}else sample();
-      }else show();
+      }else{gpu.request(log.edits);show();}
+      lastView=JSON.stringify(view());
+      if(cloudStatus?.message)say(cloudStatus.message);
       tick();
     }catch(err){
       close();const notice=$('error');notice.hidden=false;notice.textContent=err.message;
@@ -327,12 +424,16 @@ export function install({r,canvas,geometry,moved,overview,auto}){
   }
   function close(){
     if(!active)return;
+    saveView();clearTimeout(viewTimer);cloud.flush(true);if(dialog.open)dialog.close();
     clear();active=false;cancelAnimationFrame(frame);gpu.restore();canvas.style.cursor='';
     toggle.setAttribute('aria-pressed','false');ui.hidden=layer.sheet.hidden=true;$('area-picker').disabled=false;
   }
   toggle.onclick=()=>active?close():open();
   for(const id of otherTools)$(id).addEventListener('click',close,true);
   $('engine').addEventListener('change',()=>{close();toggle.disabled=$('engine').value!=='raster';},true);
-  window.addEventListener('pagehide',close,{capture:true,once:true});
+  const flush=()=>{if(active){saveView();cloud.flush(true);}};
+  window.addEventListener('pagehide',flush,true);
+  window.addEventListener('online',()=>cloud?.flush());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else cloud?.flush();});
   toggle.disabled=r.state.engine!=='raster';if(auto)open();
 }

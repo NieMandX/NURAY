@@ -45,7 +45,26 @@
 .rd-footer{padding:11px 12px 12px 15px}
 .rd-footer div{display:grid;gap:2px;margin-right:auto;min-width:0}
 .rd-footer b{font-size:11px;font-weight:500;color:var(--mint);overflow-wrap:anywhere}
-.rd-hint,.rd-toast{font-size:12px;border-radius:8px;padding:8px 14px;text-align:center;max-width:calc(100% - 20px);width:max-content;bottom:15px}
+.rd-hint,.rd-toast{font-size:12px;border-radius:8px;padding:8px 14px;text-align:center;max-width:calc(100% - 20px);width:max-content;bottom:28px}
 .rd-toast{bottom:66px;background:#352920f7;color:#ffe1b8}
 @media(max-width:980px){.rd-bar button{padding-inline:7px}.rd-bar button span{display:none}.rd-hint{left:auto;right:12px;transform:none;max-width:calc(100% - 320px)}}
 @media(max-width:650px){.rd-hint{display:none}.rd-bar{gap:0;top:6px}.rd-panel{top:auto;bottom:8px;max-height:44%;left:8px}.rd-bar button{padding:5px}.rd-toast{bottom:49%}}
+
+.rd-soft{display:grid;grid-template-columns:1fr 64px;gap:7px;margin:2px 0 12px}
+.rd-soft button{justify-content:flex-start;padding-inline:9px}
+.rd-soft select{width:100%;font-variant-numeric:tabular-nums}
+.rd-ui [data-do=erase]:enabled:hover{background:#713e39;color:#fff4ed}
+.rd-ui [data-do=erase] svg{width:16px}
+.rd-panel{width:284px}
+.rd-footer{position:sticky;bottom:0;background:#192128;z-index:1}
+.rd-cloud{margin:auto;box-sizing:border-box;width:min(350px,94vw);padding:18px 20px;pointer-events:auto;background:#192128;color:#eef3f6;border:1px solid var(--rd-rule);border-radius:14px;box-shadow:0 12px 45px #0004}
+.rd-cloud::backdrop{background:#0b141a80}
+.rd-cloud strong{font-size:16px}
+.rd-cloud p{color:var(--soft);line-height:1.55}
+.rd-cloud input[type=password]{box-sizing:border-box;width:100%;margin-top:5px;padding:8px 10px}
+.rd-cloud .rd-row+.rd-row,.rd-cloud .rd-row:not(:first-child){margin-top:12px}
+.rd-ui [hidden]{display:none!important}
+.rd-head button[data-state=ok]{color:var(--mint)}
+.rd-head button[data-state=warn],.rd-footer small[data-warn=true]{color:#ffcb86}
+.rd-head strong{font-size:13px;letter-spacing:-.2px}
+.rd-ui :is(button,input,select):focus-visible{outline:2px solid #91dbc8;outline-offset:2px}

@@ -1,8 +1,12 @@
+import {anchor,removable} from './spline.js';
 import {limits,banks} from './project.js';
 import {isWater,ringArea,samples} from './shapes.js';
 
 export const names={select:'Выбор',street:'Дорога',bridge:'Мост / эстакада',tunnel:'Тоннель',river:'Река',pond:'Пруд'};
 const paths={
+  cloud:'M6 18a5 5 0 0 1-1-9.9A7 7 0 0 1 18.5 9 4.5 4.5 0 0 1 18 18H6zm3-6 2 2 4-4',
+  erase:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  soft:'M13 3a9 9 0 1 1-2 0M12 7a5 5 0 1 0 .1 0M12 11v2',
   editor:'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4M3 5h6M6 2v6',
   select:'M5 3l15 10-7 1-3 7z',
   street:'M8 3 3 21m13-18 5 18M12 4v3m0 4v3m0 4v3',
@@ -25,9 +29,15 @@ export function shell(){
     Object.entries(names).map(([k,v])=>btn(k,v,v)).join('')+'<i></i>'+
     btn('undo','Отменить ⌘Z')+btn('redo','Повторить ⇧⌘Z')+btn('compare','Показать исходную сцену','До')+'</div>'+
     '<section class="rd-panel" aria-label="Параметры проекта"><div class="rd-head"><strong>Редактор участка</strong>'+
-    btn('home','Весь участок 3 × 3 км')+btn('fold','Свернуть параметры')+btn('close','Закрыть редактор')+'</div>'+
+    btn('cloud','Яндекс Облако')+btn('home','Весь участок 3 × 3 км')+btn('fold','Свернуть параметры')+btn('close','Закрыть редактор')+'</div>'+
     '<div class="rd-inside"><div class="rd-content"></div><div class="rd-footer"><div><b></b><small></small></div>'+
     btn('load','Открыть проект JSON')+btn('save','Скачать проект JSON')+'<input type="file" accept=".json" hidden></div></div></section>'+
+    '<dialog class="rd-cloud" aria-label="Яндекс Облако"><div class="rd-row"><strong>Яндекс Облако</strong>'+btn('dismiss','Закрыть окно', 'Закрыть')+'</div>'+
+    '<p role="status"></p><div data-pair><label>Личный ключ редактора<input class="ym-disable-keys" type="password" placeholder="Вставьте ключ" autocomplete="off" spellcheck="false"></label>'+
+    '<div class="rd-row">'+btn('keyfile','Выбрать файл ключа','Из файла…')+'<input type="file" accept=".key,.txt" hidden>'+
+    '<button data-do="connect" class="rd-primary">Подключить</button></div></div>'+
+    '<div data-linked class="rd-row">'+btn('refresh','Загрузить из облака','Загрузить из облака')+btn('disconnect','Убрать ключ с этого устройства','Отключить')+'</div>'+
+    '<div class="rd-row">'+btn('local','Скачать местную копию','Скачать JSON')+btn('backup','Скачать предыдущую копию','Предыдущая копия')+'</div></dialog>'+
     '<div class="rd-hint"></div><div class="rd-toast" role="status" hidden></div>';
 }
 const fmt=v=>Math.round(v*100)/100;
@@ -36,7 +46,7 @@ function slider(id,label,unit,min,max,value,step=.05){
     '<input aria-label="'+label+'" data-param="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+fmt(value)+'">'+
     '<input aria-label="'+label+', '+unit+'" data-param="'+id+'" type="number" step="any" min="'+min+'" max="'+max+'" value="'+fmt(value)+'"><small>'+unit+'</small></label>';
 }
-export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits}){
+export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded,compare,edits,soft,radius}){
   if(compare)return '<h3>Исходная сцена</h3><p>Правки временно скрыты.</p>'+btn('compare','Показать проект','К проекту');
   if(mode!=='select')return '<h3>'+names[mode]+'</h3><p>'+(mode==='pond'?'Обведите берег пруда. Замкните контур кликом по первой точке.':
     'Отметьте начало, изгибы и конец '+({bridge:'эстакады',tunnel:'тоннеля',street:'дороги',river:'русла'})[mode]+'.')+'</p>'+
@@ -62,11 +72,15 @@ export function inspector({selected:s,node,edge,bank,mode,points,filter,expanded
   return layer+'<div class="rd-row"><div><h3>'+title+'</h3><small>'+
     (pond?Math.abs(Math.round(ringArea(s.points)))+' м²':Math.round(path.at(-1).l)+' м')+' · точек '+s.points.length+(s.level?' · ур. '+(s.level>0?'+':'')+s.level:'')+
     '</small></div>'+btn('focus','Приблизить объект')+'</div><hr>'+
+    '<div class="rd-soft"><button data-do="soft" aria-pressed="'+soft+'" title="Плавно перемещать соседние точки" aria-label="Мягкое выделение">'+icon('soft')+'Мягкое выделение</button>'+
+    '<select data-radius aria-label="Соседей с каждой стороны" title="Количество точек с каждой стороны">'+
+    [1,2,3,4,5,6,8,10,12].map(n=>'<option value="'+n+'" '+(n===radius?'selected':'')+'>± '+n+'</option>').join('')+'</select></div>'+
     (pond?'':slider('width',s.estimated?'Ширина ≈':'Ширина','м',min,max,s.width,.1))+
     slider('height',water?'Уровень Δ':'Высота Δ','м',low,high,s.height,.1)+
-    (water?'':fixed?'<p>Конец закреплён на стыке дорог.</p>':slider('node','Точка '+(node+1)+' Δ','м',-6,6,s.points[node][1]-(s.base?.[node][1]??s.datum)))+
+    (water?'':fixed?'<p>Конец закреплён на стыке дорог.</p>':slider('node','Точка '+(node+1)+' Δ','м',-6,6,s.points[node][1]-(anchor(s,node)?.[1]??s.datum)))+
     (s.estimated?'<p>Ширина оценочная. Проверьте края по покрытию.</p>':'')+shore+section+
     '<div class="rd-check"></div><hr><div class="rd-row">'+btn('split','Разделить сегмент '+(edge+1),'+ Точка')+
+    '<button data-do="erase" '+(removable(s,node)?'':'disabled')+' title="Удалить точку · Delete" aria-label="Удалить точку">'+icon('erase')+'</button>'+
     (!s.base&&!edits.some(item=>item.id===s.id)?btn('build','Создать полотно','Создать'):
       btn('remove',s.base?'Сбросить правки дороги':'Удалить объект',s.base?'Сбросить':'Удалить'))+
     '<button data-do="cancel" title="Снять выделение" aria-label="Снять выделение">'+icon('close')+'</button></div>';

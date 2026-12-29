@@ -103,3 +103,96 @@ test('editor rebuilds from viewer geometry, reuses the original and recovers aft
   assert.ok(xyz(replies.shift().out[0]).some(p=>p[1]===2));
   assert.ok(xyz(orig).every(p=>p[1]===0));
 });
+
+import {anchor,bezier,controls,influence,removeNode,translateNodes} from '../prototype/tiles/road-editor/spline.js';
+test('exact subdivision keeps the curved alignment and its neighbours, including elevations',()=>{
+  const arc={...row,points:[[-48,1,-12,8],[-14,0,9,8],[9,1,16,8],[44,1,-30,8]]};
+  const s=makeEdit(arc),base=structuredClone(s.base);
+  const local={...city,roads:[arc]};
+  const at=(s,i,t)=>bezier(controls(s.points,i,s.arcs?.[i]),t);
+  assert.ok(split(s,1,.32));
+  for(let i=0;i<3;i++)for(let j=0;j<=20;j++){
+    const t=j/20;
+    const p=i===0?at(s,0,t):i===2?at(s,3,t):t<.32?at(s,1,t/.32):at(s,2,(t-.32)/.68);
+    assert.ok(p.every((v,k)=>Math.abs(v-bezier(controls(base,i),t)[k])<1e-8));
+  }
+  assert.equal(s.points.length,5);assert.deepEqual(s.base,base);
+  assert.ok(samples(s).every(({old,p})=>p.every((v,k)=>Math.abs(v-old[k])<1e-8)));
+  assert.deepEqual(decode(encode([s],local),local),[s]);
+  assert.ok(removeNode(s,1));
+  assert.deepEqual(decode(encode([s],local),local),[s]);
+  assert.deepEqual(s.base,base);
+  assert.equal(samples(s).filter(a=>a.t===0||a.t===1).length,4);
+  assert.ok(split(s,0,.47));assert.ok(removeNode(s,2));
+  assert.deepEqual(decode(encode([s],local),local),[s]);
+  assert.ok(!removeNode(s,0));assert.ok(!removeNode(s,s.points.length-1));
+  s.knots[1]=0;
+  assert.throws(()=>decode(encode([s],local),local));
+});
+test('soft selection falls off symmetrically and recomputes from the same drag start',()=>{
+  const road=makeEdit({...row,points:Array.from({length:13},(_,i)=>[i*5,0,0,8])});
+  const base=structuredClone(road.points);
+  const weights=influence(road,6,4);
+  assert.deepEqual(weights,weights.slice().reverse());
+  assert.equal(weights.filter(Boolean).length,9);
+  assert.equal(weights[6],1);
+  for(let i=1;i<=5;i++)assert.ok(weights[6+i]<weights[5+i]);
+  translateNodes(road,base,weights,0,7,city.bounds);
+  translateNodes(road,base,weights,0,3,city.bounds);
+  assert.deepEqual(road.points.map(p=>p[2]),weights.map(w=>w*3));
+  assert.equal(influence(road,2,5)[0],0);
+  assert.equal(influence(road,6,0).filter(Boolean).length,1);
+  assert.equal(influence(road,11,4).at(-1),0);
+  assert.equal(removeNode(road,1),true);
+  assert.deepEqual(anchor(road,1),base[2]);
+  const pond=makeNew('pond','new-9',[[0,0,0],[20,0,0],[20,0,20],[0,0,20]]);
+  assert.deepEqual(influence(pond,0,1),[1,.5,0,.5]);
+  assert.ok(removeNode(pond,0));assert.equal(pond.banks.length,3);assert.ok(!removeNode(pond,1));
+});
+
+import {projectSync} from '../prototype/tiles/road-editor/sync.js';
+
+function fakeEditor(send){
+  const files=new Map(),store={getItem:k=>files.get(k),setItem:(k,v)=>files.set(k,v)};
+  let pair,status;
+  const keys=async v=>{if(v!==undefined)pair=v;return pair;};
+  return {open:()=>projectSync({send,keys,store,city,notify:s=>status=s}),state:()=>status};
+}
+const draft=width=>({...JSON.parse(encode([{...makeEdit(row),width}],city)),view:{node:1,distance:width*10}});
+test('automatic resume, conflicts and local backup across two devices',async()=>{
+  let project=null,revision=null;
+  const send=async(_,rev,p)=>{
+    if(!p)return {revision,project};
+    if(rev!==revision)throw Object.assign(Error(),{status:409});
+    project=p;revision=String(+revision+1);
+    return {revision};
+  };
+  const a=fakeEditor(send),b=fakeEditor(send),key={id:'mock'};
+  const one=a.open(),two=b.open();
+  await one.start();one.save(draft(7));await one.connect(key);
+  await two.start();assert.deepEqual((await two.connect(key)).view,draft(7).view);
+  one.save(draft(8));await one.flush();
+  two.save(draft(9));await two.flush();
+  assert.ok(b.state().blocked);assert.equal(project.edits[0].width,8);
+  const reopened=b.open();
+  assert.equal((await reopened.start()).edits[0].width,9);assert.ok(b.state().blocked);
+  assert.equal((await reopened.connect(undefined,'cloud')).edits[0].width,8);
+  assert.equal(JSON.parse(reopened.backup).edits[0].width,9);
+  await reopened.disconnect();reopened.save(draft(11));await reopened.flush();
+  assert.equal((await b.open().start()).edits[0].width,11);
+  assert.equal((await a.open().start()).edits[0].width,8);
+});
+test('coalesces edits in flight, restores unsent changes after network loss',async()=>{
+  let apply,online=true,revision=null,project=null;
+  const a=fakeEditor(async(_,rev,p)=>{
+    if(!online)throw Error();
+    if(!p)return {revision,project};
+    if(!revision)await new Promise(r=>apply=r);
+    assert.equal(rev,revision);project=p;revision=String(+revision+1);return {revision};
+  });
+  const first=a.open();await first.start();await first.connect({id:'a'});
+  first.save(draft(6));const sending=first.flush();
+  first.save(draft(8));apply();await sending;assert.deepEqual(project.view,draft(8).view);
+  online=false;first.save(draft(10));await first.flush();assert.ok(a.state().dirty);
+  online=true;await first.flush();assert.equal((await a.open().start()).edits[0].width,10);
+});

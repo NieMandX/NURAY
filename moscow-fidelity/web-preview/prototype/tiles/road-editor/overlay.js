@@ -1,3 +1,4 @@
+import {influence,locked} from './spline.js';
 import {samples,side,closest,isWater,inside,clamp,mix} from './shapes.js';
 
 export function findRoad(rows,point,filter,metres){
@@ -33,7 +34,7 @@ export function overlay(canvas,geometry){
   canvas.after(sheet);
   const project=p=>geometry.project(p);
   let handles=[],segments=[];
-  function draw(s,node,edge,bank,points,mouse,drafts,guides=[]){
+  function draw(s,node,edge,bank,points,mouse,drafts,guides=[],radius=0){
     const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
     if(sheet.width!==Math.round(w*ratio)||sheet.height!==Math.round(h*ratio)){
       sheet.width=Math.round(w*ratio);sheet.height=Math.round(h*ratio);
@@ -76,9 +77,22 @@ export function overlay(canvas,geometry){
     }
     line(ps,'#0c3f46db',5);line(ps,'#69ecd1',2.5);
     line(ps.filter((q,i)=>path[i].i===edge||path[i-1]?.i===edge),'#ffcd72',3);
-    for(let i=0;i<ps.length-1;i++)if(ps[i]&&ps[i+1])segments.push([ps[i],ps[i+1],path[i].i]);
+    for(let i=0;i<ps.length-1;i++)if(ps[i]&&ps[i+1]){
+      const a=path[i],b=path[i+1];
+      segments.push([ps[i],ps[i+1],a.i,a.t,a.i===b.i?b.t:1,geometry.depth(a.p),geometry.depth(b.p)]);
+    }
     handles=path.filter(v=>v.t===0||(!ring&&v.t===1)).map(v=>({p:v.p,q:project(v.p)}));
-    handles.forEach(({q},i)=>dot(q,i===node,s.base&&(i===0||i===handles.length-1)));
+    if(radius&&!locked(s,node)){
+      const weights=influence(s,node,radius);
+      handles.forEach(({q},i)=>{
+        if(!q||!weights[i])return;
+        ctx.strokeStyle='rgba(255,195,98,'+(.23+.65*weights[i])+')';
+        ctx.fillStyle='rgba(255,186,60,'+(.06+.20*weights[i])+')';
+        ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.arc(...q,6+7*weights[i],0,Math.PI*2);ctx.fill();ctx.stroke();
+      });
+    }
+    handles.forEach(({q},i)=>dot(q,i===node,locked(s,i)));
     const q=handles[node]?.q;
     if(q&&!water){
       const text='№ '+(node+1)+'   ·   '+Number(s.width.toFixed(2)).toLocaleString('ru')+' м';
@@ -95,9 +109,13 @@ export function overlay(canvas,geometry){
   }
   function segment([x,y]){
     let best=9**2,hit;
-    for(const [a,b,i] of segments){
-      const {d2}=closest(x,y,[a[0],0,a[1]],[b[0],0,b[1]]);
-      if(d2<best){best=d2;hit=i;}
+    for(const [a,b,i,start,end,za,zb] of segments){
+      const {d2,t}=closest(x,y,[a[0],0,a[1]],[b[0],0,b[1]]);
+      if(d2<best){
+        best=d2;
+        const u=t*za/((1-t)*zb+t*za);
+        hit={i,t:mix(start,end,u)};
+      }
     }
     return hit;
   }

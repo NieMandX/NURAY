@@ -1,7 +1,7 @@
 // Metres in the viewer's local X (east), Y (up), Z (south) frame.
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const mix=(a,b,t)=>a+(b-a)*t;
-export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+import {mix,lerp,distance,bezier,controls} from './spline.js';
+export {mix,lerp,distance,split} from './spline.js';
 export const isWater=s=>s.type==='river'||s.type==='pond';
 export const sections={
   slab:{title:'Плита',line:[[-1,1],[-.68,1],[0,1],[.68,1],[1,1]]},
@@ -23,7 +23,6 @@ export function depthAt(s,u){
   }
   return points.at(-1)[1];
 }
-export const lerp=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 export function smooth(t){t=clamp(t,0,1);return t*t*(3-2*t);}
 export function makeEdit(row){
   const base=row.points.map(p=>p.slice());
@@ -39,11 +38,6 @@ export function makeNew(type,id,points){
   const edges=type==='pond'?points.length:points.length-1;
   return {type,id,points:points.map(p=>p.slice(0,3)),width,level,height,profile:profile(level),
     datum:Math.min(...points.map(p=>p[1])),banks:water?Array.from({length:edges},()=>['grass','grass']):[]};
-}
-export function split(s,i,t=.5){
-  const k=(i+1)%s.points.length;
-  for(const a of [s.points,s.base])if(a)a.splice(i+1,0,lerp(a[i],a[k],t));
-  if(isWater(s))s.banks.splice(i+1,0,[...s.banks[i]]);
 }
 export function ringArea(poly){
   return poly.reduce((sum,p,i)=>{const q=poly[(i+1)%poly.length];return sum+p[0]*q[2]-p[2]*q[0];},0)/2;
@@ -75,27 +69,35 @@ export function inside(x,z,points){
   }
   return odd;
 }
-function curve(ps,i,t){
-  const a=ps[Math.max(0,i-1)],b=ps[i],c=ps[i+1],d=ps[Math.min(ps.length-1,i+2)];
-  const len=distance(b,c),left=len/(distance(a,b)+len||1),right=len/(len+distance(c,d)||1);
-  return b.map((v,k)=>mix(v,c[k],smooth(t))+t*(1-t)*((1-t)*left*(c[k]-a[k])-t*right*(d[k]-v)));
-}
 export function samples(s){
   const pond=s.type==='pond',src=s.base||s.points;
   const len=src.length,stations=[0],out=[];
   for(let i=1;i<(pond?len+1:len);i++)stations.push(stations[i-1]+distance(src[i-1],src[i%len]));
   const total=Math.max(.01,stations.at(-1)),taper=Math.min(total*.48,Math.max(10,s.width*1.6));
-  for(let i=0;i<stations.length-1;i++){
-    const a=src[i],b=src[(i+1)%len],n=Math.max(2,Math.ceil(distance(a,b)/(s.base?2:1.75)));
-    for(let j=0;j<=n;j++){
-      if(j===n&&i<stations.length-2)continue;
-      const t=j/n,l=mix(stations[i],stations[i+1],t),end=Math.min(l,total-l);
-      const old=pond?lerp(a,b,t):curve(src,i,t);
-      const p=s.base?curve(s.points,i,t):old.slice();
-      const f=s.base?smooth(end/taper):s.level?smooth(end/(total*.33)):1;
-      p[1]=isWater(s)?s.datum+s.height:p[1]+f*s.height;
-      const w=s.base?old[3]+(s.width-s.originalWidth)*f:s.width;
-      out.push({old,p,i,t,l,total,f,w:Math.max(2,w)});
+  let i=0;
+  // Include all original spans, even across a deleted control point. A
+  // separate sequence of stations maps these onto the new control polygon.
+  for(let j=0;j<stations.length-1;j++){
+    const a=src[j],b=src[(j+1)%len],orig=pond?null:controls(src,j);
+    let start=j;
+    while(start<j+1){
+      const lo=s.knots?.[i]??i,hi=s.knots?.[i+1]??i+1;
+      const end=Math.min(j+1,hi),last=end===stations.length-1;
+      const arc=pond?null:controls(s.points,i,s.arcs?.[i]);
+      const span=distance(a,b)*(end-start);
+      const n=Math.max(2,Math.ceil(span/(s.base?2:1.75)),!pond&&s.arcs?.[i]?8:0);
+      for(let m=0;m<n+Number(last);m++){
+        const u=mix(start,end,m/n),t=(u-lo)/(hi-lo),l=mix(stations[j],stations[j+1],u-j);
+        const p=pond?lerp(a,b,t):bezier(arc,t);
+        const old=s.base?bezier(orig,u-j):p.slice();
+        const tail=Math.min(l,total-l);
+        const f=s.base?smooth(tail/taper):s.level?smooth(tail/(total*.33)):1;
+        p[1]=isWater(s)?s.datum+s.height:p[1]+f*s.height;
+        const w=s.base?old[3]+(s.width-s.originalWidth)*f:s.width;
+        out.push({old,p,i,t,l,total,f,w:Math.max(2,w)});
+      }
+      if(end===hi)i++;
+      start=end;
     }
   }
   for(let i=0;i<out.length;i++){
